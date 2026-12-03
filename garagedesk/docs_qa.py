@@ -11,12 +11,28 @@ from functools import lru_cache
 
 import config
 
+STOPWORDS = set("""
+a an the and or but if of to in on at for with by from as is are was were be been being do does did
+i you we they he she it my your our their me us them this that these those what which who whom how
+when where why can could would should will shall may might must have has had not no yes any some
+there here than then so too very just also into about up out over after before again only own same
+please tell know want need get let
+""".split())
+
 WORD = re.compile(r"[a-z0-9]+")
 
 
+def stem(word):
+    """A very small stemmer: 'booking', 'booked' and 'bookings' all become 'book'."""
+    for ending in ("ings", "ing", "ed", "es", "s"):
+        if len(word) > len(ending) + 2 and word.endswith(ending):
+            return word[: -len(ending)]
+    return word
+
+
 def tokens(text):
-    """Lower-case words. Search will need more than this; it is enough to split the documents."""
-    return WORD.findall(text.lower())
+    words = WORD.findall(text.lower().replace("mb way", "mbway").replace("no-show", "noshow"))
+    return [stem(w) for w in words if w not in STOPWORDS]
 
 
 @dataclass

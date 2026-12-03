@@ -18,3 +18,8 @@ def test_every_document_splits_into_its_sections():
 def test_section_ids_are_unique():
     ids = [s.id for s in docs_qa.load_sections()]
     assert len(ids) == len(set(ids))
+
+
+def test_tokens_stem_and_drop_common_words():
+    assert docs_qa.tokens("Bookings booked") == ["book", "book"]
+    assert "the" not in docs_qa.tokens("the warranty")
