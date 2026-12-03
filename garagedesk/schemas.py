@@ -17,6 +17,17 @@ URGENCY = ("How urgent the customer's problem is: routine (planned maintenance),
            "but the car drives normally), urgent (a safety problem, e.g. brakes, or the car barely drives).")
 
 
+class WarningLightReading(BaseModel):
+    """What Gemini reads from a customer's dashboard photo."""
+    is_dashboard: bool = Field(description="False if the photo does not show a car's dashboard")
+    light: str | None = Field(default=None, description="The lit warning light in a few words, e.g. 'oil pressure'; "
+                                                        "null if no warning light is lit")
+    color: Literal["red", "amber", "green", "blue", "other"] | None = None
+    service: str | None = Field(default=None, description="The service id that fits, from the list in the "
+                                                          "instruction; null if none fits or no light is lit")
+    urgency: Urgency | None = Field(default=None, description=URGENCY)
+
+
 class Booking(BaseModel):
     """One visit to the workshop. All visits with the same plate are that car's repair history."""
     reference: str                      # GD-0001, given by the store
