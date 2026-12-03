@@ -41,11 +41,11 @@ def confirm(proposal):
             say("Sorry, that time was just taken. Please ask for another time.")
             st.session_state.note = "The customer pressed Confirm but the slot was taken. Offer other times."
         else:
-            fields = ("service", "start", "end", "customer_name", "car", "mechanic", "lift")
-            booking = store.add_booking({k: proposal[k] for k in fields})
-            say(f"Booked! Your reference is **{booking['reference']}**: {proposal['service_name']}, "
-                f"{start:%A %d %B at %H:%M}, {proposal['price_eur']} EUR.")
-            st.session_state.note = f"The customer confirmed: booking {booking['reference']} was made."
+            booking = store.add_booking(proposal)
+            say(f"Request sent! Your reference is **{booking['reference']}**: {proposal['service_name']}, "
+                f"{start:%A %d %B at %H:%M}, {proposal['price_eur']} EUR. The workshop will confirm it shortly.")
+            st.session_state.note = (f"The customer confirmed: booking {booking['reference']} was made "
+                                     "and is pending until the workshop confirms it.")
     st.session_state.proposal = None
 
 
