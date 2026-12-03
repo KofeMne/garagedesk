@@ -24,5 +24,16 @@ def ask(input, previous_id, instruction, tools):
     )
 
 
+def read_image(image_b64, mime_type, instruction, question, schema):
+    """One request about one image, with the reply in `schema`. Not part of any conversation."""
+    return client().interactions.create(
+        model=config.MODEL,
+        system_instruction=instruction,
+        input=[{"type": "image", "data": image_b64, "mime_type": mime_type},
+               {"type": "text", "text": question}],
+        response_format={"type": "text", "mime_type": "application/json", "schema": schema},
+    )
+
+
 def function_calls(reply):
     return [step for step in (reply.steps or []) if step.type == "function_call"]

@@ -1,9 +1,57 @@
-"""The arguments of each tool. Their JSON Schema is what the model reads."""
+"""The arguments of each tool (their JSON Schema is what the model reads), and
+the booking record we store. docs/DATA.md explains every field."""
 import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 SERVICE = "Service id, e.g. oil_change. Call get_service_price without a service to see them all."
+
+# pending: the customer pressed Confirm, the shop has not confirmed yet.
+# confirmed: the admin accepted it. done: the job was carried out.
+# cancelled: by the customer or the admin; it no longer holds a mechanic or a lift.
+# missed: the customer did not come (shop_docs/cancellation.md).
+Status = Literal["pending", "confirmed", "done", "cancelled", "missed"]
+Urgency = Literal["routine", "soon", "urgent"]
+URGENCY = ("How urgent the customer's problem is: routine (planned maintenance), soon (something is wrong "
+           "but the car drives normally), urgent (a safety problem, e.g. brakes, or the car barely drives).")
+
+
+class WarningLightReading(BaseModel):
+    """What Gemini reads from a customer's dashboard photo."""
+    is_dashboard: bool = Field(description="False if the photo does not show a car's dashboard")
+    light: str | None = Field(default=None, description="The lit warning light in a few words, e.g. 'oil pressure'; "
+                                                        "null if no warning light is lit")
+    color: Literal["red", "amber", "green", "blue", "other"] | None = None
+    service: str | None = Field(default=None, description="The service id that fits, from the list in the "
+                                                          "instruction; null if none fits or no light is lit")
+    urgency: Urgency | None = Field(default=None, description=URGENCY)
+
+
+class Booking(BaseModel):
+    """One visit to the workshop. All visits with the same plate are that car's repair history."""
+    reference: str                      # GD-0001, given by the store
+    status: Status = "pending"
+    created_at: datetime.datetime
+    # the customer: only what the shop needs to reach them
+    customer_name: str
+    phone: str | None = None
+    # the car
+    car: str                            # make and model, e.g. "Dacia Sandero"
+    plate: str | None = None
+    # the job
+    problem: str | None = None          # the customer's own words
+    urgency: Urgency = "routine"
+    service: str                        # service id from data/shop.json
+    service_name: str
+    price_eur: float                    # the price when booked, so a later price change does not alter it
+    start: datetime.datetime
+    end: datetime.datetime
+    mechanic: str
+    lift: str | None = None             # None when the service needs no lift
+    # filled in later
+    admin_summary: str | None = None    # short summary for the admin page, written by Gemini
+    admin_note: str | None = None       # what the mechanic or admin wrote after the visit
 
 
 class GetServicePrice(BaseModel):
@@ -19,7 +67,11 @@ class BookSlot(BaseModel):
     service: str = Field(description=SERVICE)
     start: datetime.datetime = Field(description="Start time, one returned by check_availability, YYYY-MM-DDTHH:MM")
     customer_name: str = Field(description="Customer's name")
-    car: str = Field(description="Make, model and plate if given, e.g. 'Renault Clio 12-AB-34'")
+    car: str = Field(description="Make and model, e.g. 'Dacia Sandero'")
+    plate: str | None = Field(default=None, description="Number plate, only if the customer gave it")
+    phone: str | None = Field(default=None, description="Customer's phone, only if they gave it")
+    problem: str | None = Field(default=None, description="The problem in the customer's own words, short")
+    urgency: Urgency = Field(default="routine", description=URGENCY)
 
 
 class FindBooking(BaseModel):

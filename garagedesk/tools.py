@@ -53,7 +53,8 @@ def book_slot(args):
     proposal = {"action": "book", "service": service["id"], "service_name": service["name"],
                 "price_eur": service["price_eur"], "start": args.start.isoformat(timespec="minutes"),
                 "end": end.isoformat(timespec="minutes"), "customer_name": args.customer_name,
-                "car": args.car, **resources}
+                "phone": args.phone, "car": args.car, "plate": args.plate, "problem": args.problem,
+                "urgency": args.urgency, **resources}
     return {"needs_confirmation": True, "proposal": proposal,
             "what_to_do": "Not booked yet. A Confirm button is now shown to the user. "
                           "Summarise the booking and ask them to press it."}

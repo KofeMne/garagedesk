@@ -5,8 +5,10 @@ functions below, so this file is the only one that changes when we move to a
 database.
 """
 import json
+from datetime import datetime
 
 import config
+from garagedesk.schemas import Booking
 
 
 def load_shop():
@@ -27,21 +29,34 @@ def save_bookings(bookings):
     config.BOOKINGS_FILE.write_text(json.dumps(bookings, indent=2), encoding="utf-8")
 
 
-def add_booking(booking):
-    """Store a new booking and give it a reference like GD-0007."""
+def add_booking(fields):
+    """Store a new booking as pending and give it a reference like GD-0007.
+
+    The fields are checked against the Booking record (schemas.py); unknown keys are dropped."""
     bookings = load_bookings()
-    booking = {"reference": f"GD-{len(bookings) + 1:04d}", "status": "confirmed", **booking}
-    save_bookings(bookings + [booking])
-    return booking
+    booking = Booking.model_validate({**fields, "reference": f"GD-{len(bookings) + 1:04d}",
+                                      "status": "pending", "created_at": datetime.now()})
+    record = booking.model_dump(mode="json")
+    for key in ("created_at", "start", "end"):  # "2026-12-09T09:00", as everywhere else
+        record[key] = getattr(booking, key).isoformat(timespec="minutes")
+    save_bookings(bookings + [record])
+    return record
 
 
 def find_booking(reference):
     return next((b for b in load_bookings() if b["reference"] == reference.strip().upper()), None)
 
 
-def cancel_booking(reference):
+def update_booking(reference, **fields):
+    """Change some fields of one booking. Returns the changed booking, or None if there is none."""
     bookings = load_bookings()
     for b in bookings:
         if b["reference"] == reference.strip().upper():
-            b["status"] = "cancelled"
-    save_bookings(bookings)
+            b.update(fields)
+            save_bookings(bookings)
+            return b
+    return None
+
+
+def cancel_booking(reference):
+    update_booking(reference, status="cancelled")

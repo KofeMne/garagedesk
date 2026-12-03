@@ -10,9 +10,10 @@ a price, picks a free time and books it with a Confirm button.
 
 ```bash
 uv sync
-cp .env.example .env      # then paste your GOOGLE_API_KEY
+cp .env.example .env      # then paste your GOOGLE_API_KEY, and set ADMIN_PASSWORD
+cp data/demo_bookings.json data/bookings.json   # optional: start with example bookings
 uv run streamlit run app.py
-uv run pytest             # the scheduling rules
+uv run pytest             # offline: no key needed
 ```
 
 ## What works today
@@ -24,28 +25,45 @@ uv run pytest             # the scheduling rules
   mechanic and (if needed) one lift free for the whole job.
 - Booking and cancelling only happen when the user presses Confirm. The slot is
   checked again at that moment.
-- Bookings saved to `data/bookings.json`.
+- Bookings saved to `data/bookings.json`, checked against the `Booking` record
+  (`docs/DATA.md`). A new booking is `pending` until the admin confirms it.
+- A photo of a dashboard warning light can be attached in the chat. Gemini reads
+  it once into a checked reading; the agent gets that reading, not the image.
+- Admin page (test version, one password from `.env`): new requests with the most
+  urgent first, Confirm / Refuse, upcoming jobs with Done / Did not come / Cancel,
+  a car's history by number plate, and every booking in a table.
+- While the chat is open, it checks every 10 seconds whether the workshop has
+  answered a booking made in it, and says so in the conversation. No SMS or
+  e-mail yet.
 
 ## Not yet
 
-Questions over the shop's documents, warning-light photos, admin page,
-Langfuse tracing, database instead of JSON, deployment.
+Questions over the shop's documents (`shop_docs/` is written), the admin summary
+written by Gemini, Langfuse tracing, database instead of JSON, deployment.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `app.py` | Streamlit chat, the proposal card with Confirm / Cancel |
-| `config.py` | model, key, file paths, round limit |
+| `app.py` | entry point: chooses the page (`st.navigation`) |
+| `pages/chat.py` | the customer's chat, photo upload, the proposal card with Confirm / Cancel |
+| `pages/admin.py` | the workshop's admin page |
+| `config.py` | model, key, admin password, file paths, round limit |
 | `garagedesk/agent.py` | the loop: message, tool calls, answer |
 | `garagedesk/llm.py` | the only file that talks to Gemini |
 | `garagedesk/tools.py` | tool registry and `run_tool()` |
 | `garagedesk/schemas.py` | tool arguments (pydantic) |
 | `garagedesk/prompts.py` | system instruction |
 | `garagedesk/scheduling.py` | when a job can start |
+| `garagedesk/photos.py` | reads a dashboard photo and checks the reading |
+| `garagedesk/admin.py` | what the admin sees and the allowed status changes |
 | `garagedesk/store.py` | reads and writes the JSON files |
 | `data/shop.json` | services, prices, mechanics, lifts, hours |
+| `data/demo_bookings.json` | three example bookings for one car |
+| `shop_docs/` | price list, FAQ, warranty, cancellation rules |
+| `samples/warning_lights/` | drawn dashboard photos with their expected answers |
+| `docs/DATA.md` | the booking record, statuses, documents, personal data |
 | `tests/test_scheduling.py` | tests for the scheduling rules |
-| `tests/test_tools.py` | tests for the tools |
+| `tests/` | offline tests: scheduling, tools, booking record, documents, photos, admin, admin page |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.

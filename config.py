@@ -23,5 +23,8 @@ MODEL = os.getenv("MODEL", "gemini-3.5-flash-lite")
 # The agent stops after this many tool rounds for one user message.
 MAX_ROUNDS = 6
 
+# The admin page asks for this password. Empty: the admin page stays closed.
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
+
 SHOP_FILE = ROOT / "data" / "shop.json"
 BOOKINGS_FILE = ROOT / "data" / "bookings.json"
