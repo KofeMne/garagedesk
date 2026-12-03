@@ -4,9 +4,10 @@ from datetime import datetime
 import streamlit as st
 
 import config
-from garagedesk import agent, photos, scheduling, store
+from garagedesk import agent, notify, photos, scheduling, store
 
-CHAT_KEYS = ("messages", "previous_id", "proposal", "note", "tool_log")
+CHAT_KEYS = ("messages", "previous_id", "proposal", "note", "tool_log", "my_bookings")
+CHECK_EVERY = "10s"  # how often the chat looks for the workshop's answer
 
 st.title("GarageDesk")
 st.caption(store.load_shop()["name"])
@@ -21,6 +22,7 @@ if "messages" not in st.session_state:
     st.session_state.proposal = None     # a booking or cancellation waiting for the user's click
     st.session_state.note = ""           # tells the model what the user clicked
     st.session_state.tool_log = []
+    st.session_state.my_bookings = {}    # reference -> last status the customer saw
 
 
 def say(text):
@@ -31,6 +33,7 @@ def confirm(proposal):
     """The user's click. Only here is a booking written or cancelled."""
     if proposal["action"] == "cancel":
         store.cancel_booking(proposal["reference"])
+        st.session_state.my_bookings[proposal["reference"]] = "cancelled"  # the customer knows already
         say(f"Booking {proposal['reference']} is cancelled.")
         st.session_state.note = f"The customer confirmed: booking {proposal['reference']} was cancelled."
     else:
@@ -43,6 +46,7 @@ def confirm(proposal):
             st.session_state.note = "The customer pressed Confirm but the slot was taken. Offer other times."
         else:
             booking = store.add_booking(proposal)
+            st.session_state.my_bookings[booking["reference"]] = "pending"
             say(f"Request sent! Your reference is **{booking['reference']}**: {proposal['service_name']}, "
                 f"{start:%A %d %B at %H:%M}, {proposal['price_eur']} EUR. The workshop will confirm it shortly.")
             st.session_state.note = (f"The customer confirmed: booking {booking['reference']} was made "
@@ -74,6 +78,21 @@ if proposal:
         left, right = st.columns(2)
         left.button("Confirm", type="primary", on_click=confirm, args=(proposal,))
         right.button("Cancel", on_click=decline)
+
+@st.fragment(run_every=CHECK_EVERY if notify.watching(st.session_state.my_bookings) else None)
+def workshop_answers():
+    """Every few seconds: has the workshop answered a booking made in this chat?"""
+    news = notify.changes(st.session_state.my_bookings)
+    if not news:
+        return
+    for ref, status, text in news:
+        st.session_state.my_bookings[ref] = status
+        say(text)
+    st.session_state.note = " ".join(filter(None, [st.session_state.note, notify.note_for_model(news)]))
+    st.rerun()  # the whole page, so the news shows in the conversation
+
+
+workshop_answers()
 
 sent = st.chat_input("Describe the problem, or attach a photo of a warning light...",
                      accept_file=True, file_type=list(photos.MIME_TYPES), submit_mode="disable")
