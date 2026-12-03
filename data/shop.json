@@ -1,0 +1,27 @@
+{
+  "name": "Oficina Lusa Auto",
+  "address": "Rua das Oficinas 12, Lisboa",
+  "open_days": [0, 1, 2, 3, 4],
+  "opens": "08:30",
+  "closes": "18:00",
+  "lunch": ["12:30", "13:30"],
+  "slot_minutes": 30,
+  "mechanics": ["Rui", "Ana", "Tiago"],
+  "lifts": ["Lift 1", "Lift 2"],
+  "services": [
+    {"id": "oil_change", "name": "Oil and filter change", "price_eur": 65, "minutes": 60, "needs_lift": true,
+     "when": "service interval reached, oil warning light, dark or low oil"},
+    {"id": "brake_pads", "name": "Front brake pads replacement", "price_eur": 120, "minutes": 90, "needs_lift": true,
+     "when": "squeaking or grinding when braking, brake warning light"},
+    {"id": "diagnostics", "name": "Computer diagnostics", "price_eur": 40, "minutes": 60, "needs_lift": false,
+     "when": "engine light on, the cause of a problem is unclear"},
+    {"id": "tyre_change", "name": "Change of four tyres (fitting only)", "price_eur": 50, "minutes": 60, "needs_lift": true,
+     "when": "worn tyres, seasonal tyre swap"},
+    {"id": "aircon", "name": "Air conditioning recharge", "price_eur": 70, "minutes": 60, "needs_lift": false,
+     "when": "air conditioning blows warm air"},
+    {"id": "battery", "name": "Battery replacement (labour only)", "price_eur": 25, "minutes": 30, "needs_lift": false,
+     "when": "car struggles to start, battery light"},
+    {"id": "timing_belt", "name": "Timing belt replacement", "price_eur": 380, "minutes": 240, "needs_lift": true,
+     "when": "manufacturer interval reached, ticking noise from the engine"}
+  ]
+}
