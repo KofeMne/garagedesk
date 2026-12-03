@@ -32,6 +32,9 @@ uv run pytest             # offline: no key needed
 - Admin page (test version, one password from `.env`): new requests with the most
   urgent first, Confirm / Refuse, upcoming jobs with Done / Did not come / Cancel,
   a car's history by number plate, and every booking in a table.
+- While the chat is open, it checks every 10 seconds whether the workshop has
+  answered a booking made in it, and says so in the conversation. No SMS or
+  e-mail yet.
 
 ## Not yet
 
