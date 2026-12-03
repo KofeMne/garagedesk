@@ -4,8 +4,6 @@ One call to reply() handles one customer message. It returns the answer, the id
 to chain the next message on, what the tools did, and any proposal the user has
 to confirm.
 """
-import json
-
 import config
 from garagedesk import llm, prompts, store, tools
 
@@ -25,7 +23,7 @@ def reply(message, previous_id=None, note=""):
         results = []
         for call in llm.function_calls(answer):
             result = tools.run_tool(call.name, call.arguments)
-            tool_log.append(f"{call.name} {json.dumps(call.arguments)} -> {json.dumps(result)[:200]}")
+            tool_log.append({"tool": call.name, "arguments": call.arguments, "result": result})
             if result.get("needs_confirmation"):
                 proposals.append(result["proposal"])
             results.append({"type": "function_result", "call_id": call.id, "name": call.name, "result": result})

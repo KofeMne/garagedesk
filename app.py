@@ -87,8 +87,9 @@ if prompt := st.chat_input("Describe the problem or ask for a booking..."):
 
 with st.sidebar:
     st.subheader("What the tools did")
-    for line in st.session_state.tool_log[-10:]:
-        st.code(line, language=None)
+    for entry in st.session_state.tool_log[-10:]:
+        with st.expander(entry["tool"]):
+            st.json({"arguments": entry["arguments"], "result": entry["result"]})
     st.divider()
     st.caption(f"Model: `{config.MODEL}`")
     if st.button("New conversation"):
