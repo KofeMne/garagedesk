@@ -1,9 +1,17 @@
 """Questions over the shop's documents: find the right sections and hand them to Gemini.
 
 The documents in shop_docs/ are short Markdown files with one `##` section per
-topic (docs/DATA.md). This module splits them into those sections, so search can
-return one section instead of a whole file.
+topic (docs/DATA.md). We split them into those sections and rank them with BM25,
+a classic keyword-search score: a section scores high when it contains the
+question's words, and rare words count more than common ones. The agent then
+gets the best two or three sections as a tool result, not the whole folder, and
+answers from them only.
+
+Why keyword search and not embeddings: the documents are small and written by
+us, the questions use the same words as the documents ("warranty", "cancel",
+"pay"), and BM25 runs offline, so the tests need no key.
 """
+import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -79,3 +87,32 @@ def split_document(path):
 def load_sections(folder=None):
     folder = folder or config.DOCS_DIR
     return tuple(s for path in sorted(folder.glob("*.md")) for s in split_document(path))
+
+
+def bm25(query_terms, sections, k1=1.5, b=0.75):
+    """Score every section for the query. Standard BM25 (Robertson and Zaragoza, 2009)."""
+    n = len(sections)
+    avg_len = sum(sum(s.terms.values()) for s in sections) / n
+    scores = []
+    for s in sections:
+        length, score = sum(s.terms.values()), 0.0
+        for term in set(query_terms):
+            tf = s.terms.get(term, 0)
+            if tf == 0:
+                continue
+            df = sum(1 for other in sections if term in other.terms)
+            idf = math.log(1 + (n - df + 0.5) / (df + 0.5))
+            score += idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * length / avg_len))
+        scores.append(score)
+    return scores
+
+
+def search(query, k=None, min_score=None):
+    """The k best sections for `query`, best first. Sections under min_score are left out,
+    so a question the documents do not answer gets an empty list instead of a wrong guess."""
+    k = k or config.DOCS_TOP_K
+    min_score = config.DOCS_MIN_SCORE if min_score is None else min_score
+    sections = load_sections()
+    scores = bm25(tokens(query), sections)
+    ranked = sorted(zip(scores, sections), key=lambda pair: pair[0], reverse=True)
+    return [s.as_result(score) for score, s in ranked[:k] if score >= min_score]

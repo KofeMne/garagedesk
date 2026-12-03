@@ -23,3 +23,24 @@ def test_section_ids_are_unique():
 def test_tokens_stem_and_drop_common_words():
     assert docs_qa.tokens("Bookings booked") == ["book", "book"]
     assert "the" not in docs_qa.tokens("the warranty")
+
+
+def test_search_finds_the_right_section_first():
+    cases = {
+        "Can I pay with MB WAY?": "price_list#payment",
+        "Are you open on Saturday?": "faq#opening-hours-and-location",
+        "Is it free to cancel?": "cancellation#cancelling-a-booking",
+    }
+    for question, expected in cases.items():
+        assert docs_qa.search(question)[0]["id"] == expected, question
+
+
+def test_search_returns_nothing_for_an_unrelated_question():
+    assert docs_qa.search("Do you sell pizza?") == []
+
+
+def test_search_returns_at_most_top_k_best_first():
+    results = docs_qa.search("cancel booking", k=2, min_score=0)
+    assert len(results) == 2
+    assert results[0]["score"] >= results[1]["score"]
+    assert set(results[0]) == {"id", "document", "section", "text", "score"}

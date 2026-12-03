@@ -29,3 +29,8 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 SHOP_FILE = ROOT / "data" / "shop.json"
 DOCS_DIR = ROOT / "shop_docs"
 BOOKINGS_FILE = ROOT / "data" / "bookings.json"
+
+# Document questions (garagedesk/docs_qa.py): how many sections the agent gets,
+# and the lowest BM25 score that still counts as an answer.
+DOCS_TOP_K = 3
+DOCS_MIN_SCORE = 2.0
