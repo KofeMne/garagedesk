@@ -4,7 +4,7 @@ from datetime import datetime
 import streamlit as st
 
 import config
-from garagedesk import agent, scheduling, store
+from garagedesk import agent, photos, scheduling, store
 
 st.set_page_config(page_title="GarageDesk", page_icon=":wrench:")
 st.title("GarageDesk")
@@ -57,7 +57,10 @@ def decline():
 
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
-        st.markdown(msg["content"])
+        if msg.get("image"):
+            st.image(msg["image"], width=280)
+        if msg["content"]:
+            st.markdown(msg["content"])
 
 proposal = st.session_state.proposal
 if proposal:
@@ -71,12 +74,26 @@ if proposal:
         left.button("Confirm", type="primary", on_click=confirm, args=(proposal,))
         right.button("Cancel", on_click=decline)
 
-if prompt := st.chat_input("Describe the problem or ask for a booking..."):
-    st.session_state.messages.append({"role": "user", "content": prompt})
-    note, st.session_state.note = st.session_state.note, ""
+sent = st.chat_input("Describe the problem, or attach a photo of a warning light...",
+                     accept_file=True, file_type=list(photos.MIME_TYPES), submit_mode="disable")
+if sent:
+    prompt = sent.text.strip()
+    photo = sent.files[0] if sent.files else None
+    image = photo.getvalue() if photo else None
+    st.session_state.messages.append({"role": "user", "content": prompt, "image": image})
+    notes = [st.session_state.note] if st.session_state.note else []
+    st.session_state.note = ""
     try:
         with st.spinner("Thinking..."):
-            text, st.session_state.previous_id, log, proposals = agent.reply(prompt, st.session_state.previous_id, note)
+            if photo:
+                try:
+                    reading = photos.read_warning_light(image, photos.mime_type(photo.name))
+                    notes.append(photos.note(reading))
+                except ValueError:
+                    notes.append("The customer sent a photo, but it could not be read. Ask them which light is lit.")
+            message = prompt or "Here is a photo of my dashboard."
+            text, st.session_state.previous_id, log, proposals = agent.reply(
+                message, st.session_state.previous_id, "\n".join(notes))
         st.session_state.tool_log += log
         if proposals:
             st.session_state.proposal = proposals[-1]
