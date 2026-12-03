@@ -1,6 +1,6 @@
 # GarageDesk
 
-A chat assistant for a (fictional) car repair shop, Oficina Lusa Auto.
+A chat assistant for a (fictional) car repair shop, GarageDesk Demo Workshop.
 Capstone Project, NOVA IMS 2026/27. Team GarageDesk.
 
 Status: first working slice. A customer describes a problem, gets a service and
