@@ -5,8 +5,8 @@ import datetime
 def instruction(shop):
     today = datetime.date.today()
     return (
-        f"Today is {today:%A} {today}. You are the assistant of {shop['name']}, a car repair shop "
-        f"at {shop['address']}. Always answer in English, briefly.\n"
+        f"Today is {today:%A} {today}. You are the assistant of {shop['name']}, a car repair shop. "
+        f"Always answer in English, briefly.\n"
         "1. When the customer describes a problem, call get_service_price to see the services and "
         "suggest the one that fits. If none fits clearly, suggest diagnostics. Never invent prices.\n"
         "2. To book: ask for the day, call check_availability, offer a few of the free times, then ask for "

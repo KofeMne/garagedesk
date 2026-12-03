@@ -7,7 +7,7 @@ SHOP = {
     "open_days": [0, 1, 2, 3, 4],
     "opens": "08:30", "closes": "18:00", "lunch": ["12:30", "13:30"],
     "slot_minutes": 30,
-    "mechanics": ["Rui", "Ana"],
+    "mechanics": ["Mechanic 1", "Mechanic 2"],
     "lifts": ["Lift 1"],
 }
 MONDAY = date(2030, 1, 7)
@@ -44,21 +44,21 @@ def test_long_job_only_fits_morning_or_afternoon():
 
 
 def test_busy_lift_blocks_a_lift_job_but_not_a_job_without_lift():
-    bookings = [booking("09:00", "10:00", "Rui", "Lift 1")]
+    bookings = [booking("09:00", "10:00", "Mechanic 1", "Lift 1")]
     nine = datetime(2030, 1, 7, 9, 0)
     assert pick_resources(SHOP, nine, 60, True, bookings) is None
-    assert pick_resources(SHOP, nine, 60, False, bookings) == {"mechanic": "Ana", "lift": None}
+    assert pick_resources(SHOP, nine, 60, False, bookings) == {"mechanic": "Mechanic 2", "lift": None}
 
 
 def test_mechanic_must_be_free_for_the_whole_job():
     # Both mechanics are busy from 10:00, so a 90 minute job cannot start at 9:00.
-    bookings = [booking("10:00", "11:00", "Rui", None), booking("10:00", "11:00", "Ana", None)]
+    bookings = [booking("10:00", "11:00", "Mechanic 1", None), booking("10:00", "11:00", "Mechanic 2", None)]
     assert pick_resources(SHOP, datetime(2030, 1, 7, 9, 0), 90, False, bookings) is None
     assert pick_resources(SHOP, datetime(2030, 1, 7, 9, 0), 60, False, bookings) is not None
 
 
 def test_cancelled_booking_frees_the_slot():
-    bookings = [booking("09:00", "10:00", "Rui", "Lift 1", status="cancelled")]
+    bookings = [booking("09:00", "10:00", "Mechanic 1", "Lift 1", status="cancelled")]
     assert pick_resources(SHOP, datetime(2030, 1, 7, 9, 0), 60, True, bookings) is not None
 
 

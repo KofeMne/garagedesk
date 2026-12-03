@@ -1,12 +1,11 @@
 {
   "name": "GarageDesk Demo Workshop",
-  "address": "Rua das Oficinas 12, Lisboa",
   "open_days": [0, 1, 2, 3, 4],
   "opens": "08:30",
   "closes": "18:00",
   "lunch": ["12:30", "13:30"],
   "slot_minutes": 30,
-  "mechanics": ["Rui", "Ana", "Tiago"],
+  "mechanics": ["Mechanic 1", "Mechanic 2", "Mechanic 3"],
   "lifts": ["Lift 1", "Lift 2"],
   "services": [
     {"id": "oil_change", "name": "Oil and filter change", "price_eur": 65, "minutes": 60, "needs_lift": true,
