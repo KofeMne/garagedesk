@@ -1,0 +1,18 @@
+[project]
+name = "garagedesk"
+version = "0.1.0"
+description = "GarageDesk: a chat assistant for a car repair shop - Capstone Project, NOVA IMS"
+requires-python = ">=3.12"
+dependencies = [
+    "google-genai>=2.0.0",
+    "pydantic>=2.0.0",
+    "python-dotenv>=1.0.0",
+    "streamlit>=1.60.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,27 @@
+"""Central configuration: everything we tune lives here."""
+import logging
+import os
+import sys
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).parent
+load_dotenv(ROOT / ".env")
+
+# An emoji in a reply would crash a Windows console without this.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8")
+
+logging.getLogger("google_genai.models").setLevel(logging.ERROR)
+
+API_KEY = os.getenv("GOOGLE_API_KEY")
+# Same default as the course handbook; set MODEL in .env to try another one.
+MODEL = os.getenv("MODEL", "gemini-3.5-flash-lite")
+
+# The agent stops after this many tool rounds for one user message.
+MAX_ROUNDS = 6
+
+SHOP_FILE = ROOT / "data" / "shop.json"
+BOOKINGS_FILE = ROOT / "data" / "bookings.json"
