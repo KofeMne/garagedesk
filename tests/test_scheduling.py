@@ -1,0 +1,68 @@
+"""Tests for the booking rules. Run with:  uv run pytest"""
+from datetime import date, datetime
+
+from garagedesk.scheduling import free_starts, pick_resources, within_hours
+
+SHOP = {
+    "open_days": [0, 1, 2, 3, 4],
+    "opens": "08:30", "closes": "18:00", "lunch": ["12:30", "13:30"],
+    "slot_minutes": 30,
+    "mechanics": ["Rui", "Ana"],
+    "lifts": ["Lift 1"],
+}
+MONDAY = date(2030, 1, 7)
+SUNDAY = date(2030, 1, 6)
+BEFORE = datetime(2030, 1, 1)  # "now" for the tests: before every day we test
+
+
+def booking(start, end, mechanic, lift, status="confirmed"):
+    return {"start": f"2030-01-07T{start}", "end": f"2030-01-07T{end}",
+            "mechanic": mechanic, "lift": lift, "status": status}
+
+
+def test_closed_on_sunday():
+    assert free_starts(SHOP, SUNDAY, 60, False, [], now=BEFORE) == []
+
+
+def test_first_and_last_start_of_an_empty_day():
+    starts = free_starts(SHOP, MONDAY, 60, False, [], now=BEFORE)
+    assert starts[0] == datetime(2030, 1, 7, 8, 30)
+    assert starts[-1] == datetime(2030, 1, 7, 17, 0)  # 17:00 + 1h = closing time
+
+
+def test_job_cannot_run_over_lunch():
+    assert not within_hours(SHOP, datetime(2030, 1, 7, 12, 0), datetime(2030, 1, 7, 13, 0))
+    starts = free_starts(SHOP, MONDAY, 60, False, [], now=BEFORE)
+    assert datetime(2030, 1, 7, 12, 0) not in starts
+    assert datetime(2030, 1, 7, 13, 30) in starts
+
+
+def test_long_job_only_fits_morning_or_afternoon():
+    starts = free_starts(SHOP, MONDAY, 240, True, [], now=BEFORE)
+    # 4 hours: 8:30-12:30 before lunch, or after lunch starting 13:30 or 14:00 (ends at closing).
+    assert starts == [datetime(2030, 1, 7, 8, 30), datetime(2030, 1, 7, 13, 30), datetime(2030, 1, 7, 14, 0)]
+
+
+def test_busy_lift_blocks_a_lift_job_but_not_a_job_without_lift():
+    bookings = [booking("09:00", "10:00", "Rui", "Lift 1")]
+    nine = datetime(2030, 1, 7, 9, 0)
+    assert pick_resources(SHOP, nine, 60, True, bookings) is None
+    assert pick_resources(SHOP, nine, 60, False, bookings) == {"mechanic": "Ana", "lift": None}
+
+
+def test_mechanic_must_be_free_for_the_whole_job():
+    # Both mechanics are busy from 10:00, so a 90 minute job cannot start at 9:00.
+    bookings = [booking("10:00", "11:00", "Rui", None), booking("10:00", "11:00", "Ana", None)]
+    assert pick_resources(SHOP, datetime(2030, 1, 7, 9, 0), 90, False, bookings) is None
+    assert pick_resources(SHOP, datetime(2030, 1, 7, 9, 0), 60, False, bookings) is not None
+
+
+def test_cancelled_booking_frees_the_slot():
+    bookings = [booking("09:00", "10:00", "Rui", "Lift 1", status="cancelled")]
+    assert pick_resources(SHOP, datetime(2030, 1, 7, 9, 0), 60, True, bookings) is not None
+
+
+def test_past_times_are_not_offered():
+    now = datetime(2030, 1, 7, 15, 0)
+    starts = free_starts(SHOP, MONDAY, 60, False, [], now=now)
+    assert all(s > now for s in starts)
