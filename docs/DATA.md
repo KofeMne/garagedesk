@@ -50,7 +50,32 @@ customer presses Confirm ──> pending ──admin confirms──> confirmed �
                                └──────────> cancelled <─────┘   (customer or admin)
 ```
 
-Every status except `cancelled` holds a mechanic and a lift for its time.
+A `confirmed` booking whose customer did not come becomes `missed`
+(`shop_docs/cancellation.md`). Every status except `cancelled` holds a mechanic
+and a lift for its time.
+
+## The shop's documents
+
+What the assistant answers questions from (prices, opening hours, warranty,
+cancelling). They live in `shop_docs/`, in git, because the app only reads them.
+
+| File | What it answers | Words |
+|---|---|---|
+| `shop_docs/price_list.md` | standard services with price and time, hourly rate, parts, payment | ~330 |
+| `shop_docs/faq.md` | hours, address, how booking works, on the day, which cars | ~330 |
+| `shop_docs/warranty.md` | what is covered and for how long, what is not, how to claim | ~230 |
+| `shop_docs/cancellation.md` | cancelling, changing the time, no-shows, when the shop cancels | ~230 |
+
+- **Format:** Markdown. One `#` title per file, one `##` section per topic, so a
+  document splits cleanly into about 20 sections of 30 to 150 words each.
+- **Size:** about 1,100 words in all, roughly 1,500 tokens: all four fit in one
+  request many times over.
+- **One source of truth:** the prices in the price list and the hours in the FAQ
+  repeat `data/shop.json`. `tests/test_shop_docs.py` fails if they drift apart,
+  so change both together.
+- **Rules the code must keep:** the cancellation document promises free
+  cancellation at any time before the start, which `cancel_booking` does today.
+  A new rule written there (a deadline, a fee) must be built in the code too.
 
 ## Personal data (GDPR)
 
