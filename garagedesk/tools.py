@@ -11,7 +11,7 @@ from datetime import timedelta
 from pydantic import ValidationError
 
 from garagedesk import scheduling, store
-from garagedesk.schemas import BookSlot, CancelBooking, CheckAvailability, GetServicePrice
+from garagedesk.schemas import BookSlot, CancelBooking, CheckAvailability, FindBooking, GetServicePrice
 
 
 def unknown_service(service_id):
@@ -59,6 +59,14 @@ def book_slot(args):
                           "Summarise the booking and ask them to press it."}
 
 
+def find_booking(args):
+    """Read only: show a booking, change nothing."""
+    booking = store.find_booking(args.reference)
+    if booking is None:
+        return {"error": f"No booking with reference {args.reference}."}
+    return {"booking": booking}
+
+
 def cancel_booking(args):
     booking = store.find_booking(args.reference)
     if booking is None or booking["status"] == "cancelled":
@@ -75,6 +83,8 @@ TOOLS = {
                            "Free start times on one day for one service."),
     "book_slot": (BookSlot, book_slot,
                   "Prepare a booking. The user still has to confirm it with a button."),
+    "find_booking": (FindBooking, find_booking,
+                     "Look up a booking by its reference and show its details. Changes nothing."),
     "cancel_booking": (CancelBooking, cancel_booking,
                        "Prepare the cancellation of a booking. The user still has to confirm it."),
 }

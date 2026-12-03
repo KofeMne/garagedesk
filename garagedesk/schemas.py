@@ -22,5 +22,9 @@ class BookSlot(BaseModel):
     car: str = Field(description="Make, model and plate if given, e.g. 'Renault Clio 12-AB-34'")
 
 
+class FindBooking(BaseModel):
+    reference: str = Field(description="Booking reference, like GD-0001")
+
+
 class CancelBooking(BaseModel):
     reference: str = Field(description="Booking reference, like GD-0001")

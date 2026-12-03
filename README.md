@@ -19,7 +19,7 @@ uv run pytest             # the scheduling rules
 
 - Chat in Streamlit, with the conversation chained through the Interactions API.
 - Agent loop with tools, stopped after `MAX_ROUNDS` rounds (config.py).
-- Tools: `get_service_price`, `check_availability`, `book_slot`, `cancel_booking`.
+- Tools: `get_service_price`, `check_availability`, `find_booking` (read only), `book_slot`, `cancel_booking`.
 - Scheduling rules in code: opening hours, open days, no job over lunch, one
   mechanic and (if needed) one lift free for the whole job.
 - Booking and cancelling only happen when the user presses Confirm. The slot is
@@ -46,5 +46,6 @@ Langfuse tracing, database instead of JSON, deployment.
 | `garagedesk/store.py` | reads and writes the JSON files |
 | `data/shop.json` | services, prices, mechanics, lifts, hours |
 | `tests/test_scheduling.py` | tests for the scheduling rules |
+| `tests/test_tools.py` | tests for the tools |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.
