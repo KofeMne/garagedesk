@@ -8,6 +8,8 @@ GarageDesk keeps two kinds of data: the **shop** (fixed, written by us) and the
 | `data/shop.json` | services with price, duration and whether they need a lift; mechanics; lifts; opening hours | yes |
 | `data/bookings.json` | every booking the app made | no (`.gitignore`) |
 | `data/demo_bookings.json` | three example bookings for one car, for the demo and the tests | yes |
+| `shop_docs/*.md` | price list, FAQ, warranty, cancellation rules (see below) | yes |
+| `samples/warning_lights/` | eight drawn dashboard photos with their expected answers ([README](../samples/warning_lights/README.md)) | yes |
 
 The shop has **4 mechanics and 3 lifts**, as the proposal says. There is one
 mechanic more than lifts on purpose: with equal numbers, every lift job would
