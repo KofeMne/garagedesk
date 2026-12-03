@@ -1,0 +1,62 @@
+"""Tests for what the admin can do. Run with:  uv run pytest"""
+import json
+from datetime import date
+
+import pytest
+
+import config
+from garagedesk import admin, store
+
+DEMO = config.ROOT / "data" / "demo_bookings.json"
+
+
+@pytest.fixture
+def bookings(tmp_path, monkeypatch):
+    """The demo bookings (GD-0001 done, GD-0002 done, GD-0003 pending), in a file of the test's own."""
+    path = tmp_path / "bookings.json"
+    path.write_text(DEMO.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(config, "BOOKINGS_FILE", path)
+    return path
+
+
+def test_confirming_a_request_moves_it_to_upcoming(bookings):
+    assert [b["reference"] for b in admin.requests()] == ["GD-0003"]
+    assert admin.change_status("GD-0003", "confirmed") == "GD-0003 is now confirmed."
+    assert admin.requests() == []
+    assert [b["reference"] for b in admin.upcoming()] == ["GD-0003"]
+
+
+def test_a_step_the_status_flow_does_not_allow_changes_nothing(bookings):
+    before = bookings.read_text(encoding="utf-8")
+    assert "cannot become done" in admin.change_status("GD-0003", "done")      # pending -> done: skip
+    assert "cannot become confirmed" in admin.change_status("GD-0001", "confirmed")  # done is final
+    assert "no booking" in admin.change_status("GD-0999", "confirmed")
+    assert bookings.read_text(encoding="utf-8") == before
+
+
+def test_done_keeps_the_note_for_the_next_visit(bookings):
+    admin.change_status("GD-0003", "confirmed")
+    admin.change_status("GD-0003", "done", "  Pads replaced, discs OK.  ")
+    booking = store.find_booking("GD-0003")
+    assert booking["status"] == "done" and booking["admin_note"] == "Pads replaced, discs OK."
+
+
+def test_history_finds_the_car_however_the_plate_is_written(bookings):
+    assert [b["reference"] for b in admin.history("00 gd 01")] == ["GD-0001", "GD-0002", "GD-0003"]
+    assert admin.history("") == []
+    assert admin.plates() == ["00-GD-01"]
+
+
+def test_urgent_requests_come_first(bookings):
+    rows = json.loads(bookings.read_text(encoding="utf-8"))
+    rows.append({**rows[2], "reference": "GD-0004", "urgency": "urgent", "start": "2026-12-10T09:00"})
+    bookings.write_text(json.dumps(rows), encoding="utf-8")
+    assert [b["reference"] for b in admin.requests()] == ["GD-0004", "GD-0003"]
+    assert admin.counts(today=date(2026, 12, 9)) == {"pending": 2, "urgent": 1, "today": 1}
+
+
+def test_the_password(monkeypatch):
+    monkeypatch.setattr(config, "ADMIN_PASSWORD", "")
+    assert not admin.password_ok("")                     # no password set: nobody gets in
+    monkeypatch.setattr(config, "ADMIN_PASSWORD", "garage")
+    assert admin.password_ok("garage") and not admin.password_ok("Garage")

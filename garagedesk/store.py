@@ -47,9 +47,16 @@ def find_booking(reference):
     return next((b for b in load_bookings() if b["reference"] == reference.strip().upper()), None)
 
 
-def cancel_booking(reference):
+def update_booking(reference, **fields):
+    """Change some fields of one booking. Returns the changed booking, or None if there is none."""
     bookings = load_bookings()
     for b in bookings:
         if b["reference"] == reference.strip().upper():
-            b["status"] = "cancelled"
-    save_bookings(bookings)
+            b.update(fields)
+            save_bookings(bookings)
+            return b
+    return None
+
+
+def cancel_booking(reference):
+    update_booking(reference, status="cancelled")
