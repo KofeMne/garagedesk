@@ -27,4 +27,5 @@ MAX_ROUNDS = 6
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 
 SHOP_FILE = ROOT / "data" / "shop.json"
+DOCS_DIR = ROOT / "shop_docs"
 BOOKINGS_FILE = ROOT / "data" / "bookings.json"
