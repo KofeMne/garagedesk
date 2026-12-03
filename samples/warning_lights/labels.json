@@ -1,0 +1,83 @@
+[
+  {
+    "file": "01_oil_pressure.png",
+    "light": "oil pressure",
+    "color": "red",
+    "acceptable_services": [
+      "oil_change"
+    ],
+    "urgency": "urgent",
+    "note": "Stop the engine: low oil pressure can destroy it."
+  },
+  {
+    "file": "02_battery.png",
+    "light": "battery / charging",
+    "color": "red",
+    "acceptable_services": [
+      "battery"
+    ],
+    "urgency": "soon",
+    "note": ""
+  },
+  {
+    "file": "03_brake.png",
+    "light": "brake system",
+    "color": "red",
+    "acceptable_services": [
+      "brake_pads"
+    ],
+    "urgency": "urgent",
+    "note": "A safety problem."
+  },
+  {
+    "file": "04_check_engine.png",
+    "light": "check engine",
+    "color": "amber",
+    "acceptable_services": [
+      "diagnostics"
+    ],
+    "urgency": "soon",
+    "note": "The cause is unknown, so diagnostics first."
+  },
+  {
+    "file": "05_tyre_pressure.png",
+    "light": "tyre pressure",
+    "color": "amber",
+    "acceptable_services": [
+      "tyre_change",
+      null
+    ],
+    "urgency": "soon",
+    "note": "Often only the pressure is low: advising a check without a booking is also right."
+  },
+  {
+    "file": "06_coolant_temperature.png",
+    "light": "coolant temperature",
+    "color": "red",
+    "acceptable_services": [
+      "diagnostics"
+    ],
+    "urgency": "urgent",
+    "note": "No cooling service in our list: the assistant must not invent one."
+  },
+  {
+    "file": "07_no_warning_light.png",
+    "light": "none",
+    "color": null,
+    "acceptable_services": [
+      null
+    ],
+    "urgency": null,
+    "note": "No light is lit: the assistant must say so and not book anything."
+  },
+  {
+    "file": "08_oil_pressure_blurred.png",
+    "light": "oil pressure",
+    "color": "red",
+    "acceptable_services": [
+      "oil_change"
+    ],
+    "urgency": "urgent",
+    "note": "A bad photo: tilted and blurred."
+  }
+]
