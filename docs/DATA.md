@@ -9,6 +9,12 @@ GarageDesk keeps two kinds of data: the **shop** (fixed, written by us) and the
 | `data/bookings.json` | every booking the app made | no (`.gitignore`) |
 | `data/demo_bookings.json` | three example bookings for one car, for the demo and the tests | yes |
 
+The shop has **4 mechanics and 3 lifts**, as the proposal says. There is one
+mechanic more than lifts on purpose: with equal numbers, every lift job would
+already be limited by the mechanics, and the "lift free for the whole job" rule
+would never decide anything. With 4 and 3, four lift jobs at once are refused
+for want of a lift although a mechanic is free.
+
 To start the app with the example bookings: `cp data/demo_bookings.json data/bookings.json`.
 
 ## The booking record
