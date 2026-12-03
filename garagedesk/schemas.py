@@ -10,7 +10,8 @@ SERVICE = "Service id, e.g. oil_change. Call get_service_price without a service
 # pending: the customer pressed Confirm, the shop has not confirmed yet.
 # confirmed: the admin accepted it. done: the job was carried out.
 # cancelled: by the customer or the admin; it no longer holds a mechanic or a lift.
-Status = Literal["pending", "confirmed", "done", "cancelled"]
+# missed: the customer did not come (shop_docs/cancellation.md).
+Status = Literal["pending", "confirmed", "done", "cancelled", "missed"]
 Urgency = Literal["routine", "soon", "urgent"]
 URGENCY = ("How urgent the customer's problem is: routine (planned maintenance), soon (something is wrong "
            "but the car drives normally), urgent (a safety problem, e.g. brakes, or the car barely drives).")
