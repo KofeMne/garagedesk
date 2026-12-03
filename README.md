@@ -3,8 +3,10 @@
 A chat assistant for a (fictional) car repair shop, GarageDesk Demo Workshop.
 Capstone Project, NOVA IMS 2026/27. Team GarageDesk.
 
-Status: first working slice. A customer describes a problem, gets a service and
-a price, picks a free time and books it with a Confirm button.
+Status: working prototype, run locally. A customer describes a problem or sends a
+photo of a warning light, gets a service and a price, picks a free time and
+books it with a Confirm button. The workshop confirms it on the admin page, and
+the chat tells the customer.
 
 ## Run it
 
@@ -52,18 +54,20 @@ written by Gemini, Langfuse tracing, database instead of JSON, deployment.
 | `garagedesk/agent.py` | the loop: message, tool calls, answer |
 | `garagedesk/llm.py` | the only file that talks to Gemini |
 | `garagedesk/tools.py` | tool registry and `run_tool()` |
-| `garagedesk/schemas.py` | tool arguments (pydantic) |
-| `garagedesk/prompts.py` | system instruction |
+| `garagedesk/schemas.py` | tool arguments, the `Booking` record and the photo reading (pydantic) |
+| `garagedesk/prompts.py` | system instructions: the agent's and the photo reader's |
 | `garagedesk/scheduling.py` | when a job can start |
 | `garagedesk/photos.py` | reads a dashboard photo and checks the reading |
 | `garagedesk/admin.py` | what the admin sees and the allowed status changes |
+| `garagedesk/notify.py` | tells the chat when the workshop answers a booking |
 | `garagedesk/store.py` | reads and writes the JSON files |
 | `data/shop.json` | services, prices, mechanics, lifts, hours |
 | `data/demo_bookings.json` | three example bookings for one car |
 | `shop_docs/` | price list, FAQ, warranty, cancellation rules |
 | `samples/warning_lights/` | drawn dashboard photos with their expected answers |
 | `docs/DATA.md` | the booking record, statuses, documents, personal data |
-| `tests/test_scheduling.py` | tests for the scheduling rules |
-| `tests/` | offline tests: scheduling, tools, booking record, documents, photos, admin, admin page |
+| `docs/proposal/` | technical proposal (frontend and data part) and team handoff notes |
+| `scripts/draw_warning_lights.py` | draws the sample warning-light images |
+| `tests/` | 32 offline tests: scheduling, tools, booking record, documents, photos, admin, admin page, notifications |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.
