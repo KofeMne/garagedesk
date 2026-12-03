@@ -5,8 +5,8 @@
   "closes": "18:00",
   "lunch": ["12:30", "13:30"],
   "slot_minutes": 30,
-  "mechanics": ["Mechanic 1", "Mechanic 2", "Mechanic 3"],
-  "lifts": ["Lift 1", "Lift 2"],
+  "mechanics": ["Mechanic 1", "Mechanic 2", "Mechanic 3", "Mechanic 4"],
+  "lifts": ["Lift 1", "Lift 2", "Lift 3"],
   "services": [
     {"id": "oil_change", "name": "Oil and filter change", "price_eur": 65, "minutes": 60, "needs_lift": true,
      "when": "service interval reached, oil warning light, dark or low oil"},
