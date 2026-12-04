@@ -63,3 +63,17 @@ def test_the_agent_can_call_the_tool():
 def test_the_tool_says_so_when_nothing_answers():
     result = run_tool("search_shop_docs", {"question": "weather tomorrow"})
     assert result["sections"] == [] and "note" in result
+
+
+def test_eval_set_meets_the_bar():
+    """The eval set must keep working as the documents change: right section in the top 3 every time,
+    first at least 90% of the time, and nothing returned for out-of-scope questions."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("eval_doc_search", config.ROOT / "scripts" / "eval_doc_search.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    summary, _ = module.evaluate()
+    assert summary["hit@3"] == 1.0
+    assert summary["hit@1"] >= 0.9
+    done, total = map(int, summary["refusals"].split("/"))
+    assert done == total
