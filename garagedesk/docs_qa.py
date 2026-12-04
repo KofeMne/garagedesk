@@ -9,7 +9,10 @@ answers from them only.
 
 Why keyword search and not embeddings: the documents are small and written by
 us, the questions use the same words as the documents ("warranty", "cancel",
-"pay"), and BM25 runs offline, so the tests need no key.
+"pay"), and BM25 runs offline, so the tests need no key. A small list of
+synonyms covers the common ways a customer says the same thing ("guarantee",
+"refund"). scripts/eval_doc_search.py measures how often the right section
+comes first.
 """
 import math
 import re
@@ -27,6 +30,25 @@ there here than then so too very just also into about up out over after before a
 please tell know want need get let
 """.split())
 
+# A customer's word -> the word the documents use. Keep it short: each line is a real way of asking.
+SYNONYMS = {
+    "guarantee": "warranty", "guaranteed": "warranty", "guarantees": "warranty",
+    "cost": "price", "costs": "price", "much": "price", "expensive": "price", "cheap": "price", "fee": "price",
+    "refund": "deposit", "money": "deposit",
+    "reschedule": "change", "move": "change", "postpone": "change",
+    "late": "late", "delay": "late",
+    "open": "open", "opening": "open", "close": "open", "closed": "open", "hours": "open",
+    "weekend": "weekends", "saturday": "weekends", "sunday": "weekends",
+    "address": "where", "located": "where", "location": "where", "find": "where",
+    "parking": "parking", "park": "parking",
+    "pay": "payment", "paying": "payment", "card": "payment", "cash": "payment", "mbway": "payment",
+    "invoice": "invoice", "receipt": "invoice", "nif": "invoice",
+    "broken": "fault", "faulty": "fault", "defect": "fault",
+    "claim": "claim", "complain": "claim", "complaint": "claim",
+    "electric": "electric", "ev": "electric", "tesla": "electric", "motorbike": "motorcycles",
+    "show": "missed", "noshow": "missed",
+}
+
 WORD = re.compile(r"[a-z0-9]+")
 
 
@@ -40,7 +62,14 @@ def stem(word):
 
 def tokens(text):
     words = WORD.findall(text.lower().replace("mb way", "mbway").replace("no-show", "noshow"))
-    return [stem(w) for w in words if w not in STOPWORDS]
+    out = []
+    for w in words:
+        if w in STOPWORDS:
+            continue
+        # look the word up as written and as stemmed, so "teslas" finds "tesla"
+        w = SYNONYMS.get(w) or SYNONYMS.get(stem(w)) or w
+        out.append(stem(w))
+    return out
 
 
 @dataclass

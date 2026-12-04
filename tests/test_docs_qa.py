@@ -20,8 +20,9 @@ def test_section_ids_are_unique():
     assert len(ids) == len(set(ids))
 
 
-def test_tokens_stem_and_drop_common_words():
+def test_tokens_stem_and_use_synonyms():
     assert docs_qa.tokens("Bookings booked") == ["book", "book"]
+    assert docs_qa.tokens("guarantee") == docs_qa.tokens("warranty")
     assert "the" not in docs_qa.tokens("the warranty")
 
 
@@ -29,7 +30,9 @@ def test_search_finds_the_right_section_first():
     cases = {
         "Can I pay with MB WAY?": "price_list#payment",
         "Are you open on Saturday?": "faq#opening-hours-and-location",
+        "How long is the warranty on parts?": "warranty#what-is-covered",
         "Is it free to cancel?": "cancellation#cancelling-a-booking",
+        "Do you repair Teslas?": "faq#cars",
     }
     for question, expected in cases.items():
         assert docs_qa.search(question)[0]["id"] == expected, question
