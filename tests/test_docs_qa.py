@@ -1,6 +1,9 @@
 """Tests for document questions (garagedesk/docs_qa.py). Offline, no key. Run with:  uv run pytest"""
+import json
+
 import config
 from garagedesk import docs_qa
+from garagedesk.tools import DECLARATIONS, run_tool
 
 
 def test_every_document_splits_into_its_sections():
@@ -47,3 +50,16 @@ def test_search_returns_at_most_top_k_best_first():
     assert len(results) == 2
     assert results[0]["score"] >= results[1]["score"]
     assert set(results[0]) == {"id", "document", "section", "text", "score"}
+
+
+def test_the_agent_can_call_the_tool():
+    assert "search_shop_docs" in {d["name"] for d in DECLARATIONS}
+    result = run_tool("search_shop_docs", {"question": "warranty on parts"})
+    assert result["sections"][0]["id"] == "warranty#what-is-covered"
+    assert "how_to_answer" in result
+    json.dumps(result)  # the tool result must be plain JSON for the API
+
+
+def test_the_tool_says_so_when_nothing_answers():
+    result = run_tool("search_shop_docs", {"question": "weather tomorrow"})
+    assert result["sections"] == [] and "note" in result

@@ -10,8 +10,9 @@ from datetime import timedelta
 
 from pydantic import ValidationError
 
-from garagedesk import scheduling, store
-from garagedesk.schemas import BookSlot, CancelBooking, CheckAvailability, FindBooking, GetServicePrice
+from garagedesk import docs_qa, scheduling, store
+from garagedesk.schemas import (BookSlot, CancelBooking, CheckAvailability, FindBooking, GetServicePrice,
+                                SearchShopDocs)
 
 
 def unknown_service(service_id):
@@ -76,6 +77,17 @@ def cancel_booking(args):
             "what_to_do": "Not cancelled yet. A Confirm button is now shown to the user. Ask them to press it."}
 
 
+def search_shop_docs(args):
+    """Read only: the sections of shop_docs/ that best answer the question (docs_qa.py)."""
+    sections = docs_qa.search(args.question)
+    if not sections:
+        return {"sections": [],
+                "note": "No shop document answers this. Say you are not sure and suggest calling the workshop."}
+    return {"sections": sections,
+            "how_to_answer": "Answer only from these sections and name the document you used. "
+                             "If they do not answer the question, say so."}
+
+
 # name: (argument model, function, description)
 TOOLS = {
     "get_service_price": (GetServicePrice, get_service_price,
@@ -88,6 +100,9 @@ TOOLS = {
                      "Look up a booking by its reference and show its details. Changes nothing."),
     "cancel_booking": (CancelBooking, cancel_booking,
                        "Prepare the cancellation of a booking. The user still has to confirm it."),
+    "search_shop_docs": (SearchShopDocs, search_shop_docs,
+                         "Find the parts of the shop's documents (price list, FAQ, warranty, cancellation rules) "
+                         "that answer a question. Changes nothing."),
 }
 
 DECLARATIONS = [
