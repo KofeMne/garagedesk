@@ -16,22 +16,36 @@ for _stream in (sys.stdout, sys.stderr):
 
 logging.getLogger("google_genai.models").setLevel(logging.ERROR)
 
-API_KEY = os.getenv("GOOGLE_API_KEY")
+
+def setting(name, default=None):
+    """A setting from the environment (.env when run locally), or else from the app's Secrets
+    on Streamlit Cloud (docs/DEPLOY.md). Secrets never live in the repository."""
+    value = os.getenv(name)
+    if value is None:
+        try:
+            import streamlit as st
+            value = st.secrets.get(name)
+        except Exception:  # no secrets file: running locally or in tests
+            value = None
+    return default if value is None else str(value)
+
+
+API_KEY = setting("GOOGLE_API_KEY")
 # Same default as the course handbook; set MODEL in .env to try another one.
-MODEL = os.getenv("MODEL", "gemini-3.5-flash-lite")
+MODEL = setting("MODEL", "gemini-3.5-flash-lite")
 
 # The shop's time zone. The server running the app may be in another one (Streamlit Cloud runs in UTC),
 # so "today" and the free times always come from this zone, never from the server clock.
-TIMEZONE = os.getenv("TIMEZONE", "Europe/Lisbon")
+TIMEZONE = setting("TIMEZONE", "Europe/Lisbon")
 
 # How much the app logs (garagedesk/logs.py): DEBUG, INFO, WARNING or ERROR.
-LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+LOG_LEVEL = setting("LOG_LEVEL", "INFO").upper()
 
 # The agent stops after this many tool rounds for one user message.
 MAX_ROUNDS = 6
 
 # The admin page asks for this password. Empty: the admin page stays closed.
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
+ADMIN_PASSWORD = setting("ADMIN_PASSWORD", "")
 
 SHOP_FILE = ROOT / "data" / "shop.json"
 DOCS_DIR = ROOT / "shop_docs"
