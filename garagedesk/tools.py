@@ -6,12 +6,15 @@ only the user's click writes the booking (app.py). Nothing the model writes can
 skip that step.
 """
 import json
+import time
 from datetime import timedelta
 
 from pydantic import ValidationError
 
-from garagedesk import scheduling, store
-from garagedesk.schemas import BookSlot, CancelBooking, CheckAvailability, FindBooking, GetServicePrice
+from garagedesk import docs_qa, scheduling, store
+from garagedesk.logs import fields, log
+from garagedesk.schemas import (BookSlot, CancelBooking, CheckAvailability, FindBooking, GetServicePrice,
+                                SearchShopDocs)
 
 
 def unknown_service(service_id):
@@ -76,6 +79,17 @@ def cancel_booking(args):
             "what_to_do": "Not cancelled yet. A Confirm button is now shown to the user. Ask them to press it."}
 
 
+def search_shop_docs(args):
+    """Read only: the sections of shop_docs/ that best answer the question (docs_qa.py)."""
+    sections = docs_qa.search(args.question)
+    if not sections:
+        return {"sections": [],
+                "note": "No shop document answers this. Say you are not sure and suggest calling the workshop."}
+    return {"sections": sections,
+            "how_to_answer": "Answer only from these sections and name the document you used. "
+                             "If they do not answer the question, say so."}
+
+
 # name: (argument model, function, description)
 TOOLS = {
     "get_service_price": (GetServicePrice, get_service_price,
@@ -88,6 +102,9 @@ TOOLS = {
                      "Look up a booking by its reference and show its details. Changes nothing."),
     "cancel_booking": (CancelBooking, cancel_booking,
                        "Prepare the cancellation of a booking. The user still has to confirm it."),
+    "search_shop_docs": (SearchShopDocs, search_shop_docs,
+                         "Find the parts of the shop's documents (price list, FAQ, warranty, cancellation rules) "
+                         "that answer a question. Changes nothing."),
 }
 
 DECLARATIONS = [
@@ -97,7 +114,30 @@ DECLARATIONS = [
 
 
 def run_tool(name, arguments):
-    """Run one call the model asked for. Every failure comes back as a result, nothing raises."""
+    """Run one call the model asked for. Every failure comes back as a result, nothing raises.
+    Each call is logged on one line (tool, time, outcome); the arguments are not, they can hold personal data."""
+    start = time.perf_counter()
+    result = _run(name, arguments)
+    ms = round((time.perf_counter() - start) * 1000)
+    if "error" in result:
+        log.warning("tool %s", fields(tool=name, ms=ms, error=result["error"][:120]))
+    else:
+        log.info("tool %s", fields(tool=name, ms=ms, **summary(name, result)))
+    return result
+
+
+def summary(name, result):
+    """A few fields that say what a tool found, without personal data."""
+    if name == "search_shop_docs":
+        sections = result.get("sections", [])
+        return {"sections": ",".join(s["id"] for s in sections) or "none",
+                "top_score": sections[0]["score"] if sections else 0}
+    if result.get("needs_confirmation"):
+        return {"proposal": True}
+    return {}
+
+
+def _run(name, arguments):
     if name not in TOOLS:
         return {"error": f"There is no tool called {name}. The tools are: {', '.join(TOOLS)}."}
     model, function, _ = TOOLS[name]
@@ -110,5 +150,6 @@ def run_tool(name, arguments):
     try:
         result = function(args)
     except Exception as error:
+        log.exception("tool crashed %s", fields(tool=name))
         return {"error": f"{name} failed: {error}"}
     return json.loads(json.dumps(result, default=str))

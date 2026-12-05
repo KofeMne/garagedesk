@@ -16,6 +16,7 @@ cp .env.example .env      # then paste your GOOGLE_API_KEY, and set ADMIN_PASSWO
 cp data/demo_bookings.json data/bookings.json   # optional: start with example bookings
 uv run streamlit run app.py
 uv run pytest             # offline: no key needed
+uv run python scripts/eval_doc_search.py   # how well document search finds the right section
 ```
 
 ## What works today
@@ -34,14 +35,24 @@ uv run pytest             # offline: no key needed
 - Admin page (test version, one password from `.env`): new requests with the most
   urgent first, Confirm / Refuse, upcoming jobs with Done / Did not come / Cancel,
   a car's history by number plate, and every booking in a table.
+- Questions about the shop (hours, payment, warranty, cancelling) are answered
+  from `shop_docs/`: the agent calls `search_shop_docs`, which finds the best
+  sections with BM25 search, and answers only from them (`docs/DOC_QA.md`).
 - While the chat is open, it checks every 10 seconds whether the workshop has
   answered a booking made in it, and says so in the conversation. No SMS or
   e-mail yet.
+- "Today" and the free times use the shop's time zone (`TIMEZONE`, default
+  Europe/Lisbon), not the server clock (`garagedesk/clock.py`).
+- Logging: every Gemini call, tool call and agent turn is one log line with its
+  time in ms, without the customer's text or personal data (`garagedesk/logs.py`).
+- GitHub Actions runs the tests and the document-search evaluation on every push.
+- Deployment on Streamlit Community Cloud, secrets in the app settings (`docs/DEPLOY.md`).
 
 ## Not yet
 
-Questions over the shop's documents (`shop_docs/` is written), the admin summary
-written by Gemini, Langfuse tracing, database instead of JSON, deployment.
+The admin summary written by Gemini, a database instead of JSON (on Streamlit
+Cloud the bookings file starts empty after each restart), Langfuse tracing (the
+log already times each call).
 
 ## Files
 
@@ -50,7 +61,7 @@ written by Gemini, Langfuse tracing, database instead of JSON, deployment.
 | `app.py` | entry point: chooses the page (`st.navigation`) |
 | `pages/chat.py` | the customer's chat, photo upload, the proposal card with Confirm / Cancel |
 | `pages/admin.py` | the workshop's admin page |
-| `config.py` | model, key, admin password, file paths, round limit |
+| `config.py` | model, key, admin password, time zone, log level, file paths, round limit; `setting()` reads `.env` or Streamlit secrets |
 | `garagedesk/agent.py` | the loop: message, tool calls, answer |
 | `garagedesk/llm.py` | the only file that talks to Gemini |
 | `garagedesk/tools.py` | tool registry and `run_tool()` |
@@ -61,13 +72,21 @@ written by Gemini, Langfuse tracing, database instead of JSON, deployment.
 | `garagedesk/admin.py` | what the admin sees and the allowed status changes |
 | `garagedesk/notify.py` | tells the chat when the workshop answers a booking |
 | `garagedesk/store.py` | reads and writes the JSON files |
+| `garagedesk/clock.py` | the time in the shop's time zone |
+| `garagedesk/logs.py` | log setup and timed spans |
+| `garagedesk/docs_qa.py` | splits `shop_docs/` into sections and finds the ones that answer a question (BM25) |
 | `data/shop.json` | services, prices, mechanics, lifts, hours |
 | `data/demo_bookings.json` | three example bookings for one car |
 | `shop_docs/` | price list, FAQ, warranty, cancellation rules |
 | `samples/warning_lights/` | drawn dashboard photos with their expected answers |
 | `docs/DATA.md` | the booking record, statuses, documents, personal data |
+| `docs/DEPLOY.md` | how the app is deployed, secrets, limits |
+| `docs/DOC_QA.md` | how document questions work, and their evaluation |
+| `eval/` | document-search questions and the latest results |
+| `.github/workflows/tests.yml` | runs the tests on GitHub on every push |
 | `docs/proposal/` | technical proposal (frontend and data part) and team handoff notes |
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
-| `tests/` | 32 offline tests: scheduling, tools, booking record, documents, photos, admin, admin page, notifications |
+| `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
+| `tests/` | 54 offline tests: scheduling, tools, booking record, documents, document search, photos, admin, admin page, notifications, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.

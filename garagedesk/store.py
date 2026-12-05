@@ -5,9 +5,9 @@ functions below, so this file is the only one that changes when we move to a
 database.
 """
 import json
-from datetime import datetime
 
 import config
+from garagedesk import clock
 from garagedesk.schemas import Booking
 
 
@@ -35,7 +35,7 @@ def add_booking(fields):
     The fields are checked against the Booking record (schemas.py); unknown keys are dropped."""
     bookings = load_bookings()
     booking = Booking.model_validate({**fields, "reference": f"GD-{len(bookings) + 1:04d}",
-                                      "status": "pending", "created_at": datetime.now()})
+                                      "status": "pending", "created_at": clock.now()})
     record = booking.model_dump(mode="json")
     for key in ("created_at", "start", "end"):  # "2026-12-09T09:00", as everywhere else
         record[key] = getattr(booking, key).isoformat(timespec="minutes")

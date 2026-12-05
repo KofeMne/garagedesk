@@ -1,0 +1,30 @@
+{
+  "about": "Questions a customer might ask about the shop's documents, with the section that answers them. Used by scripts/eval_doc_search.py to check that search finds the right part of shop_docs/. 'expected': null means no document answers it, so search should return nothing.",
+  "questions": [
+    {"question": "What time do you open in the morning?", "expected": "faq#opening-hours-and-location"},
+    {"question": "Are you open on Saturdays?", "expected": "faq#opening-hours-and-location"},
+    {"question": "Where is the workshop? Is there parking?", "expected": "faq#opening-hours-and-location"},
+    {"question": "Do I need to know which service I need before booking?", "expected": "faq#booking"},
+    {"question": "Can I just turn up without a booking?", "expected": "faq#booking"},
+    {"question": "Can I wait in the shop while you fix the car?", "expected": "faq#on-the-day"},
+    {"question": "Do you give me a replacement car?", "expected": "faq#on-the-day"},
+    {"question": "Do you repair electric cars like a Tesla?", "expected": "faq#cars"},
+    {"question": "Can I bring parts I bought online?", "expected": "faq#cars"},
+    {"question": "How much does a timing belt replacement cost?", "expected": "price_list#standard-services"},
+    {"question": "What is included in the oil change?", "expected": "price_list#standard-services"},
+    {"question": "What is your hourly rate for other work?", "expected": "price_list#other-work"},
+    {"question": "Is the diagnostics fee taken off the repair?", "expected": "price_list#other-work"},
+    {"question": "Can I pay by MB WAY or card?", "expected": "price_list#payment"},
+    {"question": "Can I get an invoice with my NIF?", "expected": "price_list#payment"},
+    {"question": "How long is the warranty on parts?", "expected": "warranty#what-is-covered"},
+    {"question": "Is wear on brake pads covered by the guarantee?", "expected": "warranty#what-is-not-covered"},
+    {"question": "The part you fitted broke, how do I make a claim?", "expected": "warranty#how-to-make-a-claim"},
+    {"question": "Is it free to cancel my booking?", "expected": "cancellation#cancelling-a-booking"},
+    {"question": "How do I move my booking to another day?", "expected": "cancellation#changing-the-time"},
+    {"question": "What happens if I'm running late?", "expected": "cancellation#if-you-do-not-come"},
+    {"question": "What if the workshop has to cancel my appointment?", "expected": "cancellation#if-we-have-to-cancel"},
+    {"question": "Do you sell second-hand cars?", "expected": null},
+    {"question": "What is the weather tomorrow?", "expected": null},
+    {"question": "Can you recommend a good restaurant nearby?", "expected": null}
+  ]
+}
