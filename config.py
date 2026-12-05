@@ -24,6 +24,9 @@ MODEL = os.getenv("MODEL", "gemini-3.5-flash-lite")
 # so "today" and the free times always come from this zone, never from the server clock.
 TIMEZONE = os.getenv("TIMEZONE", "Europe/Lisbon")
 
+# How much the app logs (garagedesk/logs.py): DEBUG, INFO, WARNING or ERROR.
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+
 # The agent stops after this many tool rounds for one user message.
 MAX_ROUNDS = 6
 
