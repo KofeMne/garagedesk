@@ -6,11 +6,13 @@ only the user's click writes the booking (app.py). Nothing the model writes can
 skip that step.
 """
 import json
+import time
 from datetime import timedelta
 
 from pydantic import ValidationError
 
 from garagedesk import docs_qa, scheduling, store
+from garagedesk.logs import fields, log
 from garagedesk.schemas import (BookSlot, CancelBooking, CheckAvailability, FindBooking, GetServicePrice,
                                 SearchShopDocs)
 
@@ -112,7 +114,30 @@ DECLARATIONS = [
 
 
 def run_tool(name, arguments):
-    """Run one call the model asked for. Every failure comes back as a result, nothing raises."""
+    """Run one call the model asked for. Every failure comes back as a result, nothing raises.
+    Each call is logged on one line (tool, time, outcome); the arguments are not, they can hold personal data."""
+    start = time.perf_counter()
+    result = _run(name, arguments)
+    ms = round((time.perf_counter() - start) * 1000)
+    if "error" in result:
+        log.warning("tool %s", fields(tool=name, ms=ms, error=result["error"][:120]))
+    else:
+        log.info("tool %s", fields(tool=name, ms=ms, **summary(name, result)))
+    return result
+
+
+def summary(name, result):
+    """A few fields that say what a tool found, without personal data."""
+    if name == "search_shop_docs":
+        sections = result.get("sections", [])
+        return {"sections": ",".join(s["id"] for s in sections) or "none",
+                "top_score": sections[0]["score"] if sections else 0}
+    if result.get("needs_confirmation"):
+        return {"proposal": True}
+    return {}
+
+
+def _run(name, arguments):
     if name not in TOOLS:
         return {"error": f"There is no tool called {name}. The tools are: {', '.join(TOOLS)}."}
     model, function, _ = TOOLS[name]
@@ -125,5 +150,6 @@ def run_tool(name, arguments):
     try:
         result = function(args)
     except Exception as error:
+        log.exception("tool crashed %s", fields(tool=name))
         return {"error": f"{name} failed: {error}"}
     return json.loads(json.dumps(result, default=str))

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from garagedesk import llm, logs
+from garagedesk import agent, llm, logs, tools
 
 
 @pytest.fixture
@@ -44,3 +44,28 @@ def test_a_gemini_call_is_timed_without_the_message(caplog_garagedesk, monkeypat
     line = caplog_garagedesk.records[-1].getMessage()
     assert line.startswith("llm.ask ms=") and "status=completed" in line and "tool_calls=0" in line
     assert "AA-00-BB" not in line
+
+
+def test_a_tool_call_is_logged_with_what_it_found(caplog_garagedesk):
+    tools.run_tool("search_shop_docs", {"question": "pay with MB WAY"})
+    line = caplog_garagedesk.records[-1].getMessage()
+    assert "tool=search_shop_docs" in line and "sections=price_list#payment" in line and "top_score=" in line
+
+
+def test_a_failed_tool_call_is_a_warning(caplog_garagedesk):
+    tools.run_tool("find_booking", {})
+    record = caplog_garagedesk.records[-1]
+    assert record.levelname == "WARNING" and "tool=find_booking" in record.getMessage()
+
+
+def test_one_agent_turn_is_logged_without_the_customer_text(caplog_garagedesk, monkeypatch):
+    call = SimpleNamespace(type="function_call", id="c1", name="search_shop_docs",
+                           arguments={"question": "pay with MB WAY"})
+    replies = iter([SimpleNamespace(id="r1", status="completed", steps=[call], output_text=""),
+                    SimpleNamespace(id="r2", status="completed", steps=[], output_text="Yes, MB WAY is fine.")])
+    monkeypatch.setattr(llm, "ask", lambda *args: next(replies))
+    text, *_ = agent.reply("Hi, I'm Ana, can I pay with MB WAY?")
+    assert text == "Yes, MB WAY is fine."
+    lines = [r.getMessage() for r in caplog_garagedesk.records]
+    assert any(l.startswith("agent.reply ms=") and "tools=search_shop_docs" in l for l in lines)
+    assert not any("Ana" in l for l in lines)
