@@ -4,10 +4,8 @@ Status changes follow docs/DATA.md:
 pending -> confirmed or cancelled; confirmed -> done, missed or cancelled.
 """
 import hmac
-from datetime import date
-
 import config
-from garagedesk import store
+from garagedesk import clock, store
 
 NEXT_STATUS = {"pending": ("confirmed", "cancelled"),
                "confirmed": ("done", "missed", "cancelled")}
@@ -56,7 +54,7 @@ def history(plate):
 
 
 def counts(today=None):
-    today = (today or date.today()).isoformat()
+    today = (today or clock.today()).isoformat()
     bookings = store.load_bookings()
     return {"pending": sum(b["status"] == "pending" for b in bookings),
             "urgent": sum(b["status"] in ("pending", "confirmed") and b.get("urgency") == "urgent" for b in bookings),

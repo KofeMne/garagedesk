@@ -12,6 +12,8 @@ The rules:
 """
 from datetime import date, datetime, time, timedelta
 
+from garagedesk import clock
+
 
 def at(day, hhmm):
     """date + "HH:MM" -> datetime."""
@@ -56,7 +58,7 @@ def pick_resources(shop, start, minutes, needs_lift, bookings):
 
 def free_starts(shop, day, minutes, needs_lift, bookings, now=None):
     """Every start time on `day` (one per slot) at which the job can be done."""
-    now = now or datetime.now()
+    now = now or clock.now()
     step = timedelta(minutes=shop["slot_minutes"])
     start, closes = at(day, shop["opens"]), at(day, shop["closes"])
     found = []

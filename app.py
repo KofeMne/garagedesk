@@ -5,6 +5,10 @@ admin page. Each page is in pages/.
 """
 import streamlit as st
 
+from garagedesk import logs
+
+logs.setup()
+
 st.set_page_config(page_title="GarageDesk", page_icon=":wrench:", layout="wide")
 
 page = st.navigation([

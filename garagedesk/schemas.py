@@ -80,3 +80,8 @@ class FindBooking(BaseModel):
 
 class CancelBooking(BaseModel):
     reference: str = Field(description="Booking reference, like GD-0001")
+
+
+class SearchShopDocs(BaseModel):
+    question: str = Field(description="The customer's question in a few words, e.g. 'warranty on parts', "
+                                      "'pay with MB WAY', 'cancel booking'")
