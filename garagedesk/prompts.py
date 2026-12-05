@@ -1,9 +1,9 @@
 """The system instruction. Built for every message, because the date changes."""
-import datetime
+from garagedesk import clock
 
 
 def instruction(shop):
-    today = datetime.date.today()
+    today = clock.today()
     return (
         f"Today is {today:%A} {today}. You are the assistant of {shop['name']}, a car repair shop. "
         f"Always answer in English, briefly.\n"

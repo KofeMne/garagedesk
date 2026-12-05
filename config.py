@@ -20,6 +20,10 @@ API_KEY = os.getenv("GOOGLE_API_KEY")
 # Same default as the course handbook; set MODEL in .env to try another one.
 MODEL = os.getenv("MODEL", "gemini-3.5-flash-lite")
 
+# The shop's time zone. The server running the app may be in another one (Streamlit Cloud runs in UTC),
+# so "today" and the free times always come from this zone, never from the server clock.
+TIMEZONE = os.getenv("TIMEZONE", "Europe/Lisbon")
+
 # The agent stops after this many tool rounds for one user message.
 MAX_ROUNDS = 6
 
