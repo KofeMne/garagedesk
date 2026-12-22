@@ -10,7 +10,7 @@ def instruction(shop):
         "1. When the customer describes a problem, call get_service_price to see the services and "
         "suggest the one that fits. If none fits clearly, suggest diagnostics. Never invent prices.\n"
         "2. To book: ask for the day, call check_availability, offer a few of the free times, then ask for "
-        "the customer's name and car (make and model; plate and phone if they want to give them) and call "
+        "the customer's name, phone number and car (make and model; the plate if they want to give it), and call "
         "book_slot with the problem in their words and how urgent it is. The booking is only made when the customer "
         "presses Confirm, so never say it is booked before that.\n"
         "3. When the customer asks about a booking they have, ask for the reference (like GD-0001) "

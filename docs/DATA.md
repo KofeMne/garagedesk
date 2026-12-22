@@ -32,7 +32,7 @@ history is every booking with its plate**, oldest first.
 | `status` | `pending` | store, then admin | see below |
 | `created_at` | `2026-12-03T17:20` | store | the admin sees the newest requests first |
 | `customer_name` | `Ana Demo` | Gemini, from the chat | who is coming |
-| `phone` | `+351 900 000 001` | Gemini, optional | the admin can call if the slot changes |
+| `phone` | `+351900000001` | Gemini, required; code checks it (9 to 15 digits) and stores it as digits with the `+` (`schemas.phone_key`) | with the reference, the customer looks up or cancels a booking; the admin can call if the slot changes |
 | `car` | `Dacia Sandero` | Gemini | the mechanic prepares the right parts |
 | `plate` | `00-GD-01` | Gemini, optional | links the visit to the car's history |
 | `problem` | "The brakes squeak when I stop" | Gemini, the customer's words | the mechanic reads what the customer actually said |
@@ -81,8 +81,9 @@ cancelling). They live in `shop_docs/`, in git, because the app only reads them.
 
 ## Personal data (GDPR)
 
-A booking holds a name, an optional phone and an optional plate, which is
+A booking holds a name, a phone and an optional plate, which is
 personal data in the EU. We ask only for what the shop needs to do the job and
-reach the customer; phone and plate are optional. All names, phones and plates
+reach the customer; the phone is required because, with the reference, it proves a
+booking is the customer's own; the plate is optional. All names, phones and plates
 in this repository are invented. Retention: to be decided by the team
 (proposal: bookings deleted 12 months after the visit).

@@ -7,7 +7,7 @@ from garagedesk.schemas import Booking
 
 PROPOSAL = {"action": "book", "service": "brake_pads", "service_name": "Front brake pads replacement",
             "price_eur": 120, "start": "2030-01-07T09:00", "end": "2030-01-07T10:30",
-            "customer_name": "Test Customer", "phone": None, "car": "Dacia Sandero", "plate": "00-GD-01",
+            "customer_name": "Test Customer", "phone": "+351 900 000 002", "car": "Dacia Sandero", "plate": "00-GD-01",
             "problem": "Brakes squeak", "urgency": "soon", "mechanic": "Mechanic 1", "lift": "Lift 1"}
 
 

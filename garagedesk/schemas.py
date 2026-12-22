@@ -1,9 +1,10 @@
 """The arguments of each tool (their JSON Schema is what the model reads), and
 the booking record we store. docs/DATA.md explains every field."""
 import datetime
-from typing import Literal
+import re
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 SERVICE = "Service id, e.g. oil_change. Call get_service_price without a service to see them all."
 
@@ -15,6 +16,27 @@ Status = Literal["pending", "confirmed", "done", "cancelled", "missed"]
 Urgency = Literal["routine", "soon", "urgent"]
 URGENCY = ("How urgent the customer's problem is: routine (planned maintenance), soon (something is wrong "
            "but the car drives normally), urgent (a safety problem, e.g. brakes, or the car barely drives).")
+
+
+
+
+def phone_key(phone):
+    """'+351 912 345 678', '+351-912-345-678' and '+351912345678' are the same phone: digits only,
+    with a leading + kept. Used to store a phone and to compare one the customer types with it."""
+    phone = (phone or "").strip()
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    return ("+" if phone.startswith(("+", "00")) else "") + (digits[2:] if phone.startswith("00") else digits)
+
+
+def _checked_phone(phone):
+    key = phone_key(phone)
+    if not re.fullmatch(r"\+?\d{9,15}", key) or re.search(r"[^\d\s()+.-]", phone):
+        raise ValueError("a phone number has 9 to 15 digits, e.g. +351 912 345 678; ask the customer again")
+    return key
+
+
+# Required: the customer needs it, with the reference, to look up or cancel a booking (proposal, plan item 1).
+Phone = Annotated[str, AfterValidator(_checked_phone)]
 
 
 class WarningLightReading(BaseModel):
@@ -35,7 +57,7 @@ class Booking(BaseModel):
     created_at: datetime.datetime
     # the customer: only what the shop needs to reach them
     customer_name: str
-    phone: str | None = None
+    phone: Phone                        # stored as phone_key(), e.g. +351912345678
     # the car
     car: str                            # make and model, e.g. "Dacia Sandero"
     plate: str | None = None
@@ -69,7 +91,8 @@ class BookSlot(BaseModel):
     customer_name: str = Field(description="Customer's name")
     car: str = Field(description="Make and model, e.g. 'Dacia Sandero'")
     plate: str | None = Field(default=None, description="Number plate, only if the customer gave it")
-    phone: str | None = Field(default=None, description="Customer's phone, only if they gave it")
+    phone: Phone = Field(description="Customer's phone number, e.g. +351 912 345 678. Required: with the "
+                                     "reference it is how the customer can look up or cancel the booking later")
     problem: str | None = Field(default=None, description="The problem in the customer's own words, short")
     urgency: Urgency = Field(default="routine", description=URGENCY)
 
