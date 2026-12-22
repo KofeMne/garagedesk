@@ -3,6 +3,7 @@
 A test version: one shared password from .env (ADMIN_PASSWORD). The page only
 shows what garagedesk/admin.py returns and passes the clicks to it.
 """
+import time as clock_time
 from datetime import datetime, time
 
 import streamlit as st
@@ -118,7 +119,7 @@ def add_booking_dialog():
         if booking is None:
             st.error(message)        # the dialog stays open with what was typed
             return
-        st.session_state.added_message = message
+        st.session_state.added_message = (message, clock_time.time())
         st.rerun()                   # closes the dialog; the page shows the message and the new booking
 
 
@@ -130,8 +131,24 @@ a.metric("New requests", counts["pending"])
 b.metric("Urgent, open", counts["urgent"])
 c.metric("Jobs today", counts["today"])
 
-if added := st.session_state.pop("added_message", None):
-    st.success(added, icon=":material/check_circle:")   # green, so the admin sees the booking went in
+SHOW_ADDED_FOR = 4  # seconds the green "booked" message stays
+
+
+@st.fragment(run_every=f"{SHOW_ADDED_FOR}s" if st.session_state.get("added_message") else None)
+def added_message():
+    """Green, so the admin sees the booking went in; gone after a few seconds. Only this fragment reruns
+    on the timer, so the rest of the page (and the open tab) stays as it is."""
+    added = st.session_state.get("added_message")
+    if not added:
+        return
+    text, since = added
+    if clock_time.time() - since < SHOW_ADDED_FOR - 0.5:
+        st.success(text, icon=":material/check_circle:")
+    else:
+        del st.session_state.added_message
+
+
+added_message()
 
 if st.button("Add booking", icon=":material/add:", type="primary"):
     add_booking_dialog()

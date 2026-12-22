@@ -83,3 +83,14 @@ def test_the_admin_adds_a_booking_in_a_dialog(page, monkeypatch):
     assert booking["customer_name"] == "Rui Demo" and booking["phone"] == "+351912345678"
     assert "nb_name" not in [t.key for t in page.text_input]  # the dialog is closed
     assert page.success[0].value.startswith("GD-0004 booked and confirmed")   # a green message
+
+
+def test_the_green_message_goes_away_after_a_few_seconds(page):
+    import time
+    page.session_state["added_message"] = ("GD-0009 booked and confirmed.", time.time())
+    page.run()
+    assert page.success[0].value == "GD-0009 booked and confirmed."
+    page.session_state["added_message"] = ("GD-0009 booked and confirmed.", time.time() - 10)   # 10 s later
+    page.run()
+    assert not page.success
+    assert "added_message" not in page.session_state
