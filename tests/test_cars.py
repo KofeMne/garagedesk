@@ -49,3 +49,33 @@ def test_book_slot_tells_the_model_what_to_ask(tmp_path, monkeypatch):
     assert run_tool("book_slot", {**args, "car": "vw polo"})["proposal"]["car"] == "Volkswagen Polo"
     with pytest.raises(ValidationError):
         BookSlot.model_validate({**args, "start": "2030-01-07T09:00", "service": "oil_change", "car": "Golf"})
+
+
+def test_a_make_without_a_model_gets_its_models_to_offer():
+    with pytest.raises(ValueError) as error:
+        cars.normalize("Dacia")
+    assert "Bigster, Duster, Jogger, Logan, Sandero, Spring" in str(error.value)
+
+
+@pytest.mark.parametrize("typo, make", [("Ladaa Niva", "Lada"), ("Volkswagon Golf", "Volkswagen"),
+                                        ("Toyta Yaris", "Toyota"), ("Mercedez C-Class", "Mercedes-Benz")])
+def test_a_typo_in_the_make_gets_a_guess(typo, make):
+    with pytest.raises(ValueError, match=f"Did they mean {make}"):
+        cars.normalize(typo)
+
+
+def test_no_guess_for_something_that_is_not_a_make():
+    with pytest.raises(ValueError) as error:
+        cars.normalize("Spaceship 3000")
+    assert "Did they mean" not in str(error.value)
+
+
+@pytest.mark.parametrize("placeholder", ["Dacia (model not specified)", "Dacia unknown", "Dacia n/a",
+                                         "Dacia model", "Dacia (?)"])
+def test_a_placeholder_is_not_a_model(placeholder):
+    with pytest.raises(ValueError, match="which Dacia model"):
+        cars.normalize(placeholder)
+
+
+def test_a_real_model_with_a_note_in_brackets_is_kept():
+    assert cars.normalize("Dacia Sandero (2019)") == "Dacia Sandero (2019)"
