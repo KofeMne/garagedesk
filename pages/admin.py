@@ -40,24 +40,6 @@ def change(reference, status, note_key=None):
     st.session_state.admin_message = admin.change_status(reference, status, note)
 
 
-NEW = ("nb_name", "nb_phone", "nb_car", "nb_plate", "nb_problem")  # the customer fields of "Add booking"
-
-
-def add_by_phone():
-    """The Add booking button: admin.add_booking() checks and saves it; on success the form is emptied."""
-    s = st.session_state
-    if not s.get("nb_time"):
-        s.admin_message = "Choose a free time first."
-        return
-    booking, s.admin_message = admin.add_booking(
-        service=s.nb_service, start=datetime.combine(s.nb_day, time.fromisoformat(s.nb_time)),
-        customer_name=s.nb_name.strip(), phone=s.nb_phone, car=s.nb_car.strip(),
-        plate=s.nb_plate.strip() or None, problem=s.nb_problem.strip() or None, urgency=s.nb_urgency or "routine")
-    if booking:
-        for key in NEW:
-            s[key] = ""
-
-
 if message := st.session_state.pop("admin_message", None):
     st.toast(message)
 
@@ -99,6 +81,47 @@ def card(b, actions=True):
             cancel.button("Cancel", key=f"cancel_{ref}", on_click=change, args=(ref, "cancelled", f"note_{ref}"))
 
 
+# --- a booking taken by phone -------------------------------------------------
+
+@st.dialog("Add booking", width="large")
+def add_booking_dialog():
+    """A booking taken by phone or at the desk. admin.add_booking() checks and saves it, confirmed.
+    Closing the dialog forgets what was typed, so the next call starts empty."""
+    st.caption("Confirmed at once. The same rules as the chat choose a free mechanic and lift.")
+    services = {s["id"]: s for s in store.load_shop()["services"]}
+    left, right = st.columns(2)
+    service_id = left.selectbox("Service", list(services), key="nb_service",
+                                format_func=lambda i: f"{services[i]['name']} · {services[i]['price_eur']} EUR · "
+                                                      f"{services[i]['minutes']} min")
+    day = right.date_input("Day", min_value=clock.today(), key="nb_day", format="DD/MM/YYYY")
+    times = [t.strftime("%H:%M") for t in admin.free_times(service_id, day)]
+    if times:
+        start = st.pills("Free start time", times, key="nb_time")
+    else:
+        start = None
+        st.info("Nothing free that day (closed, a holiday, full or already past). Choose another day.")
+    left, right = st.columns(2)
+    name = left.text_input("Customer's name", key="nb_name")
+    phone = right.text_input("Phone", key="nb_phone", placeholder="+351 912 345 678")
+    car = left.text_input("Car (make and model)", key="nb_car", placeholder="e.g. Dacia Sandero")
+    plate = right.text_input("Number plate (optional)", key="nb_plate")
+    problem = st.text_input("Problem, in the customer's words (optional)", key="nb_problem")
+    urgency = st.segmented_control("Urgency", ["routine", "soon", "urgent"], key="nb_urgency", default="routine")
+    if st.button("Add booking", type="primary", disabled=not times, key="nb_add"):
+        if not start:
+            st.error("Choose a free start time.")
+            return
+        booking, message = admin.add_booking(
+            service=service_id, start=datetime.combine(day, time.fromisoformat(start)),
+            customer_name=name.strip(), phone=phone, car=car.strip(), plate=plate.strip() or None,
+            problem=problem.strip() or None, urgency=urgency or "routine")
+        if booking is None:
+            st.error(message)        # the dialog stays open with what was typed
+            return
+        st.session_state.admin_message = message
+        st.rerun()                   # closes the dialog; the page shows the message and the new booking
+
+
 # --- the page ----------------------------------------------------------------
 
 counts = admin.counts()
@@ -107,8 +130,11 @@ a.metric("New requests", counts["pending"])
 b.metric("Urgent, open", counts["urgent"])
 c.metric("Jobs today", counts["today"])
 
-new_tab, upcoming_tab, add_tab, history_tab, all_tab = st.tabs(
-    [f"New requests ({counts['pending']})", "Upcoming", "Add booking", "History", "All bookings"])
+if st.button("Add booking", icon=":material/add:", type="primary"):
+    add_booking_dialog()
+
+new_tab, upcoming_tab, history_tab, all_tab = st.tabs(
+    [f"New requests ({counts['pending']})", "Upcoming", "History", "All bookings"])
 
 with new_tab:
     for booking in admin.requests() or []:
@@ -121,29 +147,6 @@ with upcoming_tab:
         card(booking)
     if not admin.upcoming():
         st.info("No confirmed jobs.")
-
-with add_tab:
-    st.caption("A booking taken by phone or at the desk. It is confirmed at once; "
-               "the same rules as the chat choose a free mechanic and lift.")
-    services = {s["id"]: s for s in store.load_shop()["services"]}
-    left, right = st.columns(2)
-    service_id = left.selectbox("Service", list(services), key="nb_service",
-                                format_func=lambda i: f"{services[i]['name']} · {services[i]['price_eur']} EUR · "
-                                                      f"{services[i]['minutes']} min")
-    day = right.date_input("Day", min_value=clock.today(), key="nb_day", format="DD/MM/YYYY")
-    times = [t.strftime("%H:%M") for t in admin.free_times(service_id, day)]
-    if times:
-        st.pills("Free start time", times, key="nb_time")
-    else:
-        st.info("Nothing free that day (closed, a holiday, full or already past). Choose another day.")
-    left, right = st.columns(2)
-    left.text_input("Customer's name", key="nb_name")
-    right.text_input("Phone", key="nb_phone", placeholder="+351 912 345 678")
-    left.text_input("Car (make and model)", key="nb_car", placeholder="e.g. Dacia Sandero")
-    right.text_input("Number plate (optional)", key="nb_plate")
-    st.text_input("Problem, in the customer's words (optional)", key="nb_problem")
-    st.segmented_control("Urgency", ["routine", "soon", "urgent"], key="nb_urgency", default="routine")
-    st.button("Add booking", type="primary", on_click=add_by_phone, disabled=not times)
 
 with history_tab:
     by = st.radio("Find by", ["Number plate", "Phone"], horizontal=True,

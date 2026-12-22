@@ -51,7 +51,7 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
   it once into a checked reading; the agent gets that reading, not the image.
 - Admin page (test version, one password from `.env`): new requests with the most
   urgent first, Confirm / Refuse, upcoming jobs with Done / Did not come / Cancel,
-  a booking taken by phone (Add booking: only free times are offered, the same checks as the
+  a booking taken by phone (the + Add booking button opens a form; only free times are offered, the same checks as the
   chat, confirmed at once),
   the history by number plate or by phone (all of one customer's cars together), and every booking in a table.
 - Questions about the shop (hours, payment, warranty, cancelling) are answered
