@@ -8,7 +8,8 @@ The rules:
   (public holidays in shop.json: "MM-DD" every year, "YYYY-MM-DD" once, for holidays that move with Easter);
 - no job runs over the lunch break;
 - a job needs one mechanic for the whole job, and one lift for the whole job if
-  the service needs a lift;
+  the service needs a lift; of those free, it goes to the one with the fewest booked
+  hours that day, so the work is shared out (ties: the first in the list);
 - cancelled bookings do not hold anything.
 """
 from datetime import date, datetime, time, timedelta
@@ -58,11 +59,30 @@ def pick_resources(shop, start, minutes, needs_lift, bookings):
             busy_mechanics.add(b["mechanic"])
             busy_lifts.add(b["lift"])
 
-    mechanic = next((m for m in shop["mechanics"] if m not in busy_mechanics), None)
-    lift = next((l for l in shop["lifts"] if l not in busy_lifts), None) if needs_lift else None
+    booked = _booked_minutes(bookings, start.date())
+    mechanic = _least_booked([m for m in shop["mechanics"] if m not in busy_mechanics], booked)
+    lift = _least_booked([l for l in shop["lifts"] if l not in busy_lifts], booked) if needs_lift else None
     if mechanic is None or (needs_lift and lift is None):
         return None
     return {"mechanic": mechanic, "lift": lift}
+
+
+def _booked_minutes(bookings, day):
+    """Minutes booked on `day` for each mechanic and each lift (cancelled bookings hold nothing)."""
+    minutes = {}
+    for b in bookings:
+        if b["status"] == "cancelled" or b["start"][:10] != day.isoformat():
+            continue
+        length = (datetime.fromisoformat(b["end"]) - datetime.fromisoformat(b["start"])).total_seconds() / 60
+        for resource in (b["mechanic"], b.get("lift")):
+            if resource:
+                minutes[resource] = minutes.get(resource, 0) + length
+    return minutes
+
+
+def _least_booked(free, booked):
+    """Of the free mechanics (or lifts), the one with the fewest booked minutes; ties go to the first listed."""
+    return min(free, key=lambda r: booked.get(r, 0), default=None)
 
 
 def free_starts(shop, day, minutes, needs_lift, bookings, now=None):

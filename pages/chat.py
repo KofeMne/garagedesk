@@ -75,12 +75,14 @@ def confirm(proposal):
         # Check again: the slot may have been taken since the model proposed it.
         start = datetime.fromisoformat(proposal["start"])
         service = store.find_service(proposal["service"])
-        if scheduling.pick_resources(store.load_shop(), start, service["minutes"],
-                                     service["needs_lift"], store.load_bookings()) is None:
+        resources = scheduling.pick_resources(store.load_shop(), start, service["minutes"],
+                                              service["needs_lift"], store.load_bookings())
+        if resources is None:
             say("Sorry, that time was just taken. Please ask for another time.")
             st.session_state.note = "The customer pressed Confirm but the slot was taken. Offer other times."
         else:
-            booking = store.add_booking(proposal)
+            # The mechanic and lift free now, not the ones free when the model proposed the slot.
+            booking = store.add_booking({**proposal, **resources})
             st.session_state.my_bookings[booking["reference"]] = "pending"
             say(f"Request sent! Your reference is **{booking['reference']}**: {proposal['service_name']}, "
                 f"{start:%A %d %B at %H:%M}, {proposal['price_eur']} EUR. The workshop will confirm it shortly.")

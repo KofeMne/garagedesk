@@ -38,7 +38,8 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
   table under its answer, built from the tool's result, not written by the model.
 - Scheduling rules in code: opening hours, open days, closed on Portuguese and Lisbon public
   holidays (`closed_days` in `data/shop.json`, listed in the FAQ too), no job over lunch, one
-  mechanic and (if needed) one lift free for the whole job.
+  mechanic and (if needed) one lift free for the whole job; of those free, the job goes to the one
+  with the fewest booked hours that day, so the work is shared out.
 - Booking and cancelling only happen when the user presses Confirm. The slot is
   checked again at that moment.
 - Bookings saved to `data/bookings.json`, checked against the `Booking` record
