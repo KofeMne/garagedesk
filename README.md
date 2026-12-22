@@ -3,10 +3,12 @@
 A chat assistant for a (fictional) car repair shop, GarageDesk Demo Workshop.
 Capstone Project, NOVA IMS 2026/27. Team GarageDesk.
 
-Status: working prototype, run locally. A customer describes a problem or sends a
-photo of a warning light, gets a service and a price, picks a free time and
-books it with a Confirm button. The workshop confirms it on the admin page, and
-the chat tells the customer.
+A customer describes a problem or sends a photo of a warning light, gets a service with its price,
+sees the free times and books one with a Confirm button. The workshop confirms the booking on the
+admin page, and the chat tells the customer. The workshop can also take bookings by phone, see a
+customer's history and plan the week from its statistics.
+
+Status: working prototype, deployed on Streamlit Community Cloud (`docs/DEPLOY.md`).
 
 ## Run it
 
@@ -15,92 +17,119 @@ uv sync
 cp .env.example .env      # then paste your GOOGLE_API_KEY, and set ADMIN_PASSWORD
 cp data/demo_bookings.json data/bookings.json   # optional: start with example bookings
 uv run streamlit run app.py
-uv run pytest             # offline: no key needed
+uv run pytest             # 144 offline tests: no key needed
 uv run python scripts/eval_doc_search.py   # how well document search finds the right section
 ```
 
 ## What works today
 
-- The chat says it is an AI, under the title and in its first message:
-  "You are chatting with an AI assistant. A person at the workshop confirms every booking." (EU AI Act, Article 50)
-- Above Confirm, every booking card says what is stored and that it is deleted when the course ends,
-  and asks not to enter real personal data (the free Gemini tier may use prompts). A real workshop
-  would keep bookings 24 months after the visit, as long as the parts warranty (`docs/DATA.md`).
-- Chat in Streamlit, with the conversation chained through the Interactions API.
-- Agent loop with tools, stopped after `MAX_ROUNDS` rounds (config.py).
-- Tools: `get_service_price`, `check_availability`, `find_booking` (read only), `book_slot`, `cancel_booking`.
-- `find_booking` and `cancel_booking` need the reference **and** the phone the booking was made with,
-  checked in code: references are easy to guess, so a reference alone shows no one's data. A wrong
-  reference and a wrong phone get the same answer. Only a pending or confirmed booking can be cancelled,
-  checked again when the customer presses Confirm.
-- Free times: `check_availability` gives the five next days with free times, from the day the
-  customer wants (or today). The assistant offers the first one; the chat shows the other four in a
-  table under its answer, built from the tool's result, not written by the model.
-- Scheduling rules in code: opening hours, open days, closed on Portuguese and Lisbon public
-  holidays (`closed_days` in `data/shop.json`, listed in the FAQ too), no job over lunch, one
-  mechanic and (if needed) one lift free for the whole job; of those free, the job goes to the one
-  with the fewest booked hours that day, so the work is shared out.
-- Booking and cancelling only happen when the user presses Confirm. The slot is
-  checked again at that moment.
-- Bookings saved to `data/bookings.json`, checked against the `Booking` record
-  (`docs/DATA.md`). A new booking is `pending` until the admin confirms it.
-  A phone number is required and checked (9 to 15 digits); it is stored in one form, so it can later be
-  compared with the one the customer types to look up or cancel a booking.
-- The car must be a make we know (56 makes in `data/cars.json`, short names like VW or Mercedes
-  work) and a model; a model not in the list is accepted. Without a model, or with an unknown make,
-  the assistant asks again (`garagedesk/cars.py`). The admin picks the make and model from lists
-  that filter as you type.
-- When a Gemini call fails, the chat says what to do in plain words instead of the raw error:
-  429 wait a minute, 5xx try again, 404 start a new conversation (`garagedesk/errors.py`).
-- A photo of a dashboard warning light can be attached in the chat. Gemini reads
-  it once into a checked reading; the agent gets that reading, not the image.
-- Admin page (test version, one password from `.env`): new requests with the most
-  urgent first, Confirm / Refuse, upcoming jobs with Done / Did not come / Cancel,
-  a booking taken by phone (the + Add booking button opens a form; only free times are offered, the same checks as the
-  chat, confirmed at once),
-  a Statistics tab (how full the next 14 working days are, hours per mechanic, services booked,
-  no-shows, revenue: `garagedesk/stats.py`),
-  the history by number plate or by phone (all of one customer's cars together), and every booking in a table.
-- Questions about the shop (hours, payment, warranty, cancelling) are answered
-  from `shop_docs/`: the agent calls `search_shop_docs`, which finds the best
-  sections with BM25 search, and answers only from them (`docs/DOC_QA.md`).
-- While the chat is open, it checks every 10 seconds whether the workshop has
-  answered a booking made in it, and says so in the conversation. No SMS or
-  e-mail yet.
-- "Today" and the free times use the shop's time zone (`TIMEZONE`, default
-  Europe/Lisbon), not the server clock (`garagedesk/clock.py`).
-- Logging: every Gemini call, tool call and agent turn is one log line with its
-  time in ms, without the customer's text or personal data (`garagedesk/logs.py`).
+### The customer's chat (`pages/chat.py`)
+
+- The chat says it is an AI, under the title and in its first message: "You are chatting with an AI
+  assistant. A person at the workshop confirms every booking." (EU AI Act, Article 50).
+- Gemini, through the Interactions API, with the conversation chained from message to message. The
+  agent calls tools and stops after `MAX_ROUNDS` rounds (`config.py`).
+- Free times: the assistant offers the first free day; a table under its answer shows the next four,
+  built from the tool's result, not written by the model.
+- Booking and cancelling only happen when the customer presses Confirm. The card above Confirm says
+  what is stored, that the demo deletes it when the course ends, and asks not to enter real personal
+  data (the free Gemini tier may use prompts).
+- A photo of a dashboard warning light can be attached. Gemini reads it once into a checked reading;
+  the agent gets that reading, not the image.
+- Questions about the shop (hours, payment, warranty, cancelling) are answered only from
+  `shop_docs/`: the agent calls `search_shop_docs`, which finds the best sections with BM25 search
+  (`docs/DOC_QA.md`).
+- While the chat is open, it checks every 10 seconds whether the workshop has answered a booking made
+  in it, and says so in the conversation. No SMS or e-mail.
+- When a Gemini call fails, the chat says what to do instead of showing the raw error: 429 wait a
+  minute, 5xx try again, 404 start a new conversation (`garagedesk/errors.py`).
+
+### Bookings and their rules
+
+- Tools: `get_service_price`, `check_availability`, `book_slot`, `find_booking`, `cancel_booking`,
+  `search_shop_docs` (`garagedesk/tools.py`). The model suggests; the code checks and decides.
+- `check_availability` gives the five next days with free times, from the day the customer wants
+  (or today).
+- Scheduling (`garagedesk/scheduling.py`): opening hours and open days; closed on Portuguese and
+  Lisbon public holidays (`closed_days` in `data/shop.json`, listed in the FAQ too); no job over
+  lunch; one mechanic and, if the service needs one, one lift free for the whole job. Of those free,
+  the job goes to the one with the fewest booked hours that day, so the work is shared out.
+- The slot is checked again when the customer presses Confirm, and the mechanic and lift free at that
+  moment are booked, so nobody is booked twice.
+- A phone number is required and checked (9 to 15 digits). `find_booking` and `cancel_booking` need
+  the reference **and** that phone: references are easy to guess, so a reference alone shows no one's
+  data, and a wrong reference and a wrong phone get the same answer. Only a pending or confirmed
+  booking can be cancelled.
+- The car must be a make we know (56 makes in `data/cars.json`; VW, Mercedes and the like work) and a
+  model; a model not in the list is accepted. Without a model the assistant offers the make's models;
+  for a mistyped make it asks "did you mean...?" (`garagedesk/cars.py`).
+- Bookings are saved to `data/bookings.json`, checked against the `Booking` record (`docs/DATA.md`).
+  One from the chat is `pending` until the admin confirms it.
+
+### The workshop's admin page (`pages/admin.py`)
+
+One shared password (`ADMIN_PASSWORD`). The page shows what `garagedesk/admin.py` returns and passes
+the clicks to it.
+
+- New requests, the most urgent first: Confirm or Refuse.
+- Upcoming jobs: Done, Did not come or Cancel, with a note after the visit.
+- **+ Add booking** opens a form for a booking taken by phone: only free times are offered, the make
+  and model come from lists that filter as you type, the same checks as the chat run, and the
+  booking is confirmed at once.
+- History by number plate, or by phone (all of one customer's cars together); every booking in a
+  table.
+- Statistics: how full the next 14 working days are, booked hours per mechanic, which services are
+  booked, no-shows and revenue (`garagedesk/stats.py`).
+
+### Underneath
+
+- One dark theme with an amber accent and the Inter font (`.streamlit/config.toml`). The font files
+  are in `static/`, served by the app, so no visitor's browser asks Google Fonts for them.
+- "Today" and the free times use the shop's time zone (`TIMEZONE`, default Europe/Lisbon), not the
+  server clock (`garagedesk/clock.py`).
+- Logging: every Gemini call, tool call and agent turn is one log line with its time in ms, without
+  the customer's text or personal data (`garagedesk/logs.py`).
 - GitHub Actions runs the tests and the document-search evaluation on every push.
-- Deployment on Streamlit Community Cloud, secrets in the app settings (`docs/DEPLOY.md`).
+
+## Personal data
+
+A booking holds a name, a phone, the car, an optional plate and the problem. All data in this
+repository is invented. The demo deletes bookings when the course ends; a real workshop would keep
+them 24 months after the visit, as long as the parts warranty. Details in `docs/DATA.md`.
 
 ## Not yet
 
-The admin summary written by Gemini, a database instead of JSON (on Streamlit
-Cloud the bookings file starts empty after each restart), Langfuse tracing (the
-log already times each call).
+From the plan in the technical proposal:
+
+- A hosted database instead of the JSON file (on Streamlit Cloud the bookings file starts empty after
+  each restart), with references from a counter.
+- Langfuse tracing (the log already times each call).
+- Retrying a call to Gemini on 500 or 503 before the chat shows its message.
+- A limit on messages per session, and keeping the assistant on the shop's topics.
+- The admin summary written by Gemini (the field and the admin card are ready for it).
+- The evaluation with scripted conversations and the sample photos; `docs/TOOLS.md` and
+  `docs/ARCHITECTURE.md`.
+- Saving a booking after Confirm still happens in the chat page, not the logic layer.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `app.py` | entry point: chooses the page (`st.navigation`) |
-| `.streamlit/config.toml` | the look: one dark theme with an amber accent, the Inter font |
-| `static/` | the logo and the Inter font files (served by the app itself, not loaded from Google: no visitor data goes to a font service); `static/fonts/OFL.txt` is the font's licence |
-| `pages/chat.py` | the customer's chat, photo upload, the proposal card with Confirm / Cancel |
-| `pages/admin.py` | the workshop's admin page |
+| `app.py` | entry point: theme touches, logo, chooses the page (`st.navigation`) |
+| `pages/chat.py` | the customer's chat, photo upload, the Confirm card, the free-days table |
+| `pages/admin.py` | the workshop's admin page: requests, jobs, Add booking, history, statistics |
 | `config.py` | model, key, admin password, time zone, log level, file paths, round limit; `setting()` reads `.env` or Streamlit secrets |
 | `garagedesk/agent.py` | the loop: message, tool calls, answer |
 | `garagedesk/llm.py` | the only file that talks to Gemini |
 | `garagedesk/tools.py` | tool registry and `run_tool()` |
-| `garagedesk/schemas.py` | tool arguments, the `Booking` record and the photo reading (pydantic) |
+| `garagedesk/schemas.py` | tool arguments, the `Booking` record, the photo reading, the phone check (pydantic) |
 | `garagedesk/prompts.py` | system instructions: the agent's and the photo reader's |
-| `garagedesk/scheduling.py` | when a job can start |
+| `garagedesk/scheduling.py` | when a job can start, and which mechanic and lift it gets |
+| `garagedesk/cars.py` | car makes and models, and the check on the car a customer gives |
 | `garagedesk/photos.py` | reads a dashboard photo and checks the reading |
-| `garagedesk/admin.py` | what the admin sees and the allowed status changes |
+| `garagedesk/admin.py` | what the admin sees and does: status changes, history, bookings by phone |
 | `garagedesk/stats.py` | the admin's statistics: workload per day and mechanic, services, no-shows, revenue |
 | `garagedesk/notify.py` | tells the chat when the workshop answers a booking |
-| `garagedesk/cars.py` | car makes and models, and the check on the car a customer gives |
 | `garagedesk/errors.py` | what the chat says when a Gemini call fails |
 | `garagedesk/store.py` | reads and writes the JSON files |
 | `garagedesk/clock.py` | the time in the shop's time zone |
@@ -111,14 +140,16 @@ log already times each call).
 | `data/demo_bookings.json` | three example bookings for one car |
 | `shop_docs/` | price list, FAQ, warranty, cancellation rules |
 | `samples/warning_lights/` | drawn dashboard photos with their expected answers |
+| `.streamlit/config.toml` | the theme: colours, radius, the Inter font |
+| `static/` | the logo and the Inter font files; `static/fonts/OFL.txt` is the font's licence |
 | `docs/DATA.md` | the booking record, statuses, documents, personal data |
 | `docs/DEPLOY.md` | how the app is deployed, secrets, limits |
 | `docs/DOC_QA.md` | how document questions work, and their evaluation |
+| `docs/HANDOFF.md` | what the latest branch changed, and what each of us needs to do |
 | `eval/` | document-search questions and the latest results |
 | `.github/workflows/tests.yml` | runs the tests on GitHub on every push |
-| `docs/proposal/` | technical proposal (frontend and data part) and team handoff notes |
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
 | `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
-| `tests/` | 104 offline tests: scheduling, next free days, tools, look-up and cancel by phone, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
+| `tests/` | 144 offline tests: scheduling, tools, booking record, phone, cars, chat, admin page, statistics, documents, document search, photos, notifications, errors, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.

@@ -15,6 +15,7 @@ GitHub repository. Every push to the deployed branch updates the app.
 | Secrets | the app's *Settings → Secrets*, never the repository (see below) |
 | Logs | *Manage app* (bottom right of the app) shows the lines from `garagedesk/logs.py` |
 | Tests | GitHub Actions (`.github/workflows/tests.yml`) runs all offline tests on every push and pull request |
+| Look | `.streamlit/config.toml` (theme, and `server.enableStaticServing` for `static/`: the logo and the font files). No secrets in it; Community Cloud reads it from the repository |
 
 ## Secrets
 
@@ -50,3 +51,7 @@ the cloud. `.env` and `.streamlit/secrets.toml` are in `.gitignore`.
   visit (about a minute).
 - The time zone is set in config (`TIMEZONE`), because the cloud server runs in
   UTC (`garagedesk/clock.py`).
+- Right after a restart, if the first visitor opens `/admin` directly, Streamlit
+  runs `pages/admin.py` without `app.py` (no logo, the menu shows file names).
+  Once the main page has been opened, `/admin` works. Open the main page first
+  when checking the app.

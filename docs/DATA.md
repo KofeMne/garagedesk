@@ -5,7 +5,8 @@ GarageDesk keeps two kinds of data: the **shop** (fixed, written by us) and the
 
 | File | What it holds | In git? |
 |---|---|---|
-| `data/shop.json` | services with price, duration and whether they need a lift; mechanics; lifts; opening hours | yes |
+| `data/shop.json` | services with price, duration and whether they need a lift; mechanics; lifts; opening hours; holidays (`closed_days`: `"MM-DD"` every year, `"YYYY-MM-DD"` once, for the ones that move with Easter) | yes |
+| `data/cars.json` | the car makes the workshop works on, their common models, short names (VW, Mercedes) | yes |
 | `data/bookings.json` | every booking the app made | no (`.gitignore`) |
 | `data/demo_bookings.json` | three example bookings for one car, for the demo and the tests | yes |
 | `shop_docs/*.md` | price list, FAQ, warranty, cancellation rules (see below) | yes |
