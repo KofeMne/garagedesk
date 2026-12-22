@@ -5,6 +5,21 @@
   "closes": "18:00",
   "lunch": ["12:30", "13:30"],
   "slot_minutes": 30,
+  "closed_days": [
+    {"date": "01-01", "name": "New Year's Day"},
+    {"date": "2027-03-26", "name": "Good Friday"},
+    {"date": "04-25", "name": "Freedom Day"},
+    {"date": "05-01", "name": "Labour Day"},
+    {"date": "2027-05-27", "name": "Corpus Christi"},
+    {"date": "06-10", "name": "Portugal Day"},
+    {"date": "06-13", "name": "Saint Anthony (Lisbon)"},
+    {"date": "08-15", "name": "Assumption Day"},
+    {"date": "10-05", "name": "Republic Day"},
+    {"date": "11-01", "name": "All Saints' Day"},
+    {"date": "12-01", "name": "Restoration of Independence"},
+    {"date": "12-08", "name": "Immaculate Conception"},
+    {"date": "12-25", "name": "Christmas Day"}
+  ],
   "mechanics": ["Mechanic 1", "Mechanic 2", "Mechanic 3", "Mechanic 4"],
   "lifts": ["Lift 1", "Lift 2", "Lift 3"],
   "services": [

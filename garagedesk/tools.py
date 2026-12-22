@@ -11,10 +11,13 @@ from datetime import timedelta
 
 from pydantic import ValidationError
 
-from garagedesk import docs_qa, scheduling, store
+from garagedesk import clock, docs_qa, scheduling, store
 from garagedesk.logs import fields, log
 from garagedesk.schemas import (BookSlot, CancelBooking, CheckAvailability, FindBooking, GetServicePrice,
-                                SearchShopDocs)
+                                SearchShopDocs, same_phone)
+
+# Bookings a customer may still cancel; done, missed or cancelled ones are history (docs/DATA.md).
+OPEN = ("pending", "confirmed")
 
 
 def unknown_service(service_id):
@@ -34,13 +37,23 @@ def check_availability(args):
     service = store.find_service(args.service)
     if service is None:
         return unknown_service(args.service)
-    starts = scheduling.free_starts(store.load_shop(), args.day, service["minutes"],
-                                    service["needs_lift"], store.load_bookings())
-    if not starts:
-        return {"day": str(args.day), "free_starts": [],
-                "note": "Nothing free that day (closed, full or already past). Offer another day."}
-    return {"day": str(args.day), "service": service["name"], "minutes": service["minutes"],
-            "free_starts": [s.strftime("%H:%M") for s in starts]}
+    shop = store.load_shop()
+    from_day = max(args.day or clock.today(), clock.today())
+    days = scheduling.next_free_days(shop, from_day, service["minutes"], service["needs_lift"],
+                                     store.load_bookings())
+    if not days:
+        return {"free_days": [], "note": "Nothing free in the next weeks. Suggest calling the workshop."}
+    result = {"service": service["name"], "minutes": service["minutes"],
+              "free_days": [{"day": str(day), "weekday": f"{day:%A}",
+                             "free_starts": [s.strftime("%H:%M") for s in starts]}
+                            for day, starts in days],
+              "how_to_answer": "Offer the first day and a few of its times. The app shows the other days "
+                               "in a table under your answer: do not list them, you may mention the table."}
+    if args.day and days[0][0] != args.day:
+        holiday = scheduling.closed_day(shop, args.day)
+        why = f"the workshop is closed for {holiday}" if holiday else "closed, full or already past"
+        result["note"] = f"Nothing free on {args.day} ({why}); the first day is the next free one."
+    return result
 
 
 def book_slot(args):
@@ -63,18 +76,30 @@ def book_slot(args):
                           "Summarise the booking and ask them to press it."}
 
 
+def own_booking(args):
+    """The booking, only if the phone matches the one it was made with. References are easy to guess
+    (GD-0001, GD-0002...), so the reference alone never shows a customer's name or phone.
+    A wrong reference and a wrong phone get the same answer: it says nothing about who booked what."""
+    booking = store.find_booking(args.reference)
+    if booking is None or not booking.get("phone") or not same_phone(args.phone, booking["phone"]):
+        return None, {"error": f"No booking {args.reference} with this phone number. Ask the customer to check "
+                               "the reference and the phone they gave when booking. Do not say which one is wrong."}
+    return booking, None
+
+
 def find_booking(args):
     """Read only: show a booking, change nothing."""
-    booking = store.find_booking(args.reference)
-    if booking is None:
-        return {"error": f"No booking with reference {args.reference}."}
-    return {"booking": booking}
+    booking, error = own_booking(args)
+    return error or {"booking": booking}
 
 
 def cancel_booking(args):
-    booking = store.find_booking(args.reference)
-    if booking is None or booking["status"] == "cancelled":
-        return {"error": f"No active booking with reference {args.reference}."}
+    booking, error = own_booking(args)
+    if error:
+        return error
+    if booking["status"] not in OPEN:
+        return {"error": f"Booking {booking['reference']} is {booking['status']}: only a pending or confirmed "
+                         "booking can be cancelled."}
     return {"needs_confirmation": True, "proposal": {"action": "cancel", **booking},
             "what_to_do": "Not cancelled yet. A Confirm button is now shown to the user. Ask them to press it."}
 
@@ -95,13 +120,15 @@ TOOLS = {
     "get_service_price": (GetServicePrice, get_service_price,
                           "Price, duration and typical symptoms of one service, or of all services."),
     "check_availability": (CheckAvailability, check_availability,
-                           "Free start times on one day for one service."),
+                           "The first five days with free start times for one service, from the day the "
+                           "customer wants (or today)."),
     "book_slot": (BookSlot, book_slot,
                   "Prepare a booking. The user still has to confirm it with a button."),
     "find_booking": (FindBooking, find_booking,
-                     "Look up a booking by its reference and show its details. Changes nothing."),
+                     "Look up a booking by its reference and the customer's phone, and show its details. Changes nothing."),
     "cancel_booking": (CancelBooking, cancel_booking,
-                       "Prepare the cancellation of a booking. The user still has to confirm it."),
+                       "Prepare the cancellation of a booking, by its reference and the customer's phone. "
+                       "The user still has to confirm it."),
     "search_shop_docs": (SearchShopDocs, search_shop_docs,
                          "Find the parts of the shop's documents (price list, FAQ, warranty, cancellation rules) "
                          "that answer a question. Changes nothing."),
