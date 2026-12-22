@@ -1,4 +1,4 @@
-"""The workshop's admin page: new requests, upcoming jobs, a car's history.
+"""The workshop's admin page: new requests, upcoming jobs, history by plate or phone.
 
 A test version: one shared password from .env (ADMIN_PASSWORD). The page only
 shows what garagedesk/admin.py returns and passes the clicks to it.
@@ -90,7 +90,7 @@ b.metric("Urgent, open", counts["urgent"])
 c.metric("Jobs today", counts["today"])
 
 new_tab, upcoming_tab, history_tab, all_tab = st.tabs(
-    [f"New requests ({counts['pending']})", "Upcoming", "Car history", "All bookings"])
+    [f"New requests ({counts['pending']})", "Upcoming", "History", "All bookings"])
 
 with new_tab:
     for booking in admin.requests() or []:
@@ -105,12 +105,27 @@ with upcoming_tab:
         st.info("No confirmed jobs.")
 
 with history_tab:
-    plate = st.selectbox("Car (number plate)", admin.plates(), index=None, placeholder="Choose a plate")
-    if plate:
-        visits = admin.history(plate)
-        st.markdown(f"**{visits[-1]['car']} · {plate}** · {len(visits)} visit(s)")
-        for booking in visits:
-            card(booking, actions=False)
+    by = st.radio("Find by", ["Number plate", "Phone"], horizontal=True,
+                  help="By phone you see every car of one customer together.")
+    if by == "Number plate":
+        plate = st.selectbox("Car (number plate)", admin.plates(), index=None, placeholder="Choose a plate")
+        if plate:
+            visits = admin.history(plate)
+            st.markdown(f"**{visits[-1]['car']} · {plate}** · {len(visits)} visit(s)")
+            for booking in visits:
+                card(booking, actions=False)
+    else:
+        phone = st.text_input("Customer's phone", placeholder="e.g. +351 912 345 678, or without +351")
+        if phone.strip():
+            visits = admin.customer_history(phone)
+            if not visits:
+                st.info("No bookings with this phone. Type at least 9 digits.")
+            else:
+                cars = sorted({b["car"] + (f" · {b['plate']}" if b.get("plate") else "") for b in visits})
+                st.markdown(f"**{visits[-1]['customer_name']}** · {len(visits)} visit(s) · "
+                            f"{len(cars)} car(s): {', '.join(cars)}")
+                for booking in visits:
+                    card(booking, actions=False)
 
 with all_tab:
     columns = ("reference", "status", "urgency", "start", "service", "customer_name", "car", "plate", "mechanic", "lift")

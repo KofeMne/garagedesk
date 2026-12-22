@@ -45,3 +45,11 @@ def test_the_page_is_closed_without_a_password(monkeypatch):
     at = AppTest.from_file(PAGE, default_timeout=30).run()
     assert "closed" in at.warning[0].value
     assert not at.text_input
+
+
+def test_history_by_phone_on_the_page(page):
+    page.radio[0].set_value("Phone").run()
+    [phone] = [t for t in page.text_input if t.label == "Customer's phone"]
+    phone.set_value("900 000 001").run()                   # the demo customer, without +351
+    [summary] = [m.value for m in page.markdown if "visit(s)" in m.value]
+    assert "Ana Demo" in summary and "3 visit(s)" in summary and "1 car(s)" in summary

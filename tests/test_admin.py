@@ -60,3 +60,15 @@ def test_the_password(monkeypatch):
     assert not admin.password_ok("")                     # no password set: nobody gets in
     monkeypatch.setattr(config, "ADMIN_PASSWORD", "garage")
     assert admin.password_ok("garage") and not admin.password_ok("Garage")
+
+
+def test_history_by_phone_shows_every_car_of_the_customer(bookings):
+    store.add_booking({"service": "oil_change", "service_name": "Oil change", "price_eur": 60,
+                       "start": "2030-01-07T09:00", "end": "2030-01-07T10:00", "customer_name": "Ana Demo",
+                       "phone": "+351900000001", "car": "Renault Clio", "mechanic": "Mechanic 1"})
+    visits = admin.customer_history("+351 900 000 001")
+    assert [b["reference"] for b in visits] == ["GD-0001", "GD-0002", "GD-0003", "GD-0004"]
+    assert {b["car"] for b in visits} == {"Dacia Sandero", "Renault Clio"}   # no plate needed
+    assert admin.customer_history("900 000 001") == visits                   # without the country code
+    assert admin.customer_history("0001") == []                              # too few digits
+    assert admin.customer_history("+351 900 000 002") == []

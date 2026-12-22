@@ -40,7 +40,7 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
   it once into a checked reading; the agent gets that reading, not the image.
 - Admin page (test version, one password from `.env`): new requests with the most
   urgent first, Confirm / Refuse, upcoming jobs with Done / Did not come / Cancel,
-  a car's history by number plate, and every booking in a table.
+  the history by number plate or by phone (all of one customer's cars together), and every booking in a table.
 - Questions about the shop (hours, payment, warranty, cancelling) are answered
   from `shop_docs/`: the agent calls `search_shop_docs`, which finds the best
   sections with BM25 search, and answers only from them (`docs/DOC_QA.md`).
@@ -94,6 +94,6 @@ log already times each call).
 | `docs/proposal/` | technical proposal (frontend and data part) and team handoff notes |
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
 | `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
-| `tests/` | 77 offline tests: scheduling, tools, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
+| `tests/` | 79 offline tests: scheduling, tools, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.
