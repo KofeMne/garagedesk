@@ -45,8 +45,7 @@ def check_availability(args):
         return {"free_days": [], "note": "Nothing free in the next weeks. Suggest calling the workshop."}
     result = {"service": service["name"], "minutes": service["minutes"],
               "free_days": [{"day": str(day), "weekday": f"{day:%A}",
-                             "free_starts": [s.strftime("%H:%M") for s in starts],
-                             "summary": scheduling.time_ranges(starts, shop["slot_minutes"])}
+                             "free_starts": [s.strftime("%H:%M") for s in starts]}
                             for day, starts in days],
               "how_to_answer": "Offer the first day and a few of its times. The app shows the other days "
                                "in a table under your answer: do not list them, you may mention the table."}

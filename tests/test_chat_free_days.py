@@ -7,7 +7,7 @@ import config
 
 CHAT = str(Path(__file__).resolve().parents[1] / "pages" / "chat.py")
 
-FREE_DAYS = [{"day": f"2030-01-0{n}", "weekday": "", "free_starts": ["08:30"], "summary": f"08:30–1{n}:00"}
+FREE_DAYS = [{"day": f"2030-01-0{n}", "weekday": "", "free_starts": ["08:30", "09:00", f"1{n}:00"]}
              for n in (1, 2, 3, 4, 7)]
 
 
@@ -29,12 +29,12 @@ def run_chat(monkeypatch, tmp_path, tool_log):
 def test_the_other_four_days_are_in_a_table(monkeypatch, tmp_path):
     at = run_chat(monkeypatch, tmp_path, [{"tool": "check_availability", "arguments": {},
                                            "result": {"free_days": FREE_DAYS}}])
-    table = at.dataframe[0].value
-    assert list(table["Day"]) == ["Wed 02 Jan", "Thu 03 Jan", "Fri 04 Jan", "Mon 07 Jan"]   # not the first day
-    assert list(table["Free start times"])[0] == "08:30–12:00"
+    table = at.table[0].value
+    assert list(table.index) == ["Wed 02 Jan", "Thu 03 Jan", "Fri 04 Jan", "Mon 07 Jan"]   # not the first day
+    assert list(table["Free start times"])[0] == "08:30, 09:00, 12:00"     # start times, no ranges
     assert at.chat_message[-1].markdown[0].value.startswith("The first free day")
 
 
 def test_no_table_without_free_times(monkeypatch, tmp_path):
     at = run_chat(monkeypatch, tmp_path, [{"tool": "get_service_price", "arguments": {}, "result": {}}])
-    assert not at.dataframe
+    assert not at.table

@@ -1,7 +1,7 @@
 """Tests for the booking rules. Run with:  uv run pytest"""
 from datetime import date, datetime
 
-from garagedesk.scheduling import free_starts, next_free_days, pick_resources, time_ranges, within_hours
+from garagedesk.scheduling import free_starts, next_free_days, pick_resources, within_hours
 
 SHOP = {
     "open_days": [0, 1, 2, 3, 4],
@@ -80,8 +80,3 @@ def test_a_full_day_is_left_out():
     days = next_free_days(SHOP, MONDAY, 60, False, full, count=2, now=BEFORE)
     assert [d for d, _ in days] == [date(2030, 1, 8), date(2030, 1, 9)]
 
-
-def test_start_times_are_shown_as_ranges():
-    starts = [datetime(2030, 1, 7, h, m) for h, m in [(8, 30), (9, 0), (9, 30), (13, 30), (15, 0), (15, 30)]]
-    assert time_ranges(starts, 30) == "08:30–09:30, 13:30, 15:00–15:30"
-    assert time_ranges([], 30) == ""

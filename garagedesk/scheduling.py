@@ -82,13 +82,3 @@ def next_free_days(shop, from_day, minutes, needs_lift, bookings, count=5, horiz
                 break
     return found
 
-
-def time_ranges(starts, slot_minutes):
-    """Start times as short ranges: 08:30, 09:00, 09:30, 13:30 -> '08:30–09:30, 13:30'."""
-    ranges, step = [], timedelta(minutes=slot_minutes)
-    for start in starts:
-        if ranges and start - ranges[-1][1] == step:
-            ranges[-1][1] = start
-        else:
-            ranges.append([start, start])
-    return ", ".join(f"{a:%H:%M}" if a == b else f"{a:%H:%M}–{b:%H:%M}" for a, b in ranges)

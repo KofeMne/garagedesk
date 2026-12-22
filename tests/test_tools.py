@@ -83,7 +83,6 @@ def test_check_availability_gives_the_five_next_free_days(tmp_path, monkeypatch,
     assert [d["day"] for d in result["free_days"]] == ["2030-01-01", "2030-01-02", "2030-01-03",
                                                        "2030-01-04", "2030-01-07"]   # the weekend skipped
     assert result["free_days"][0]["free_starts"][0] == "08:30"
-    assert result["free_days"][0]["summary"].startswith("08:30–")
     assert "note" not in result
 
 

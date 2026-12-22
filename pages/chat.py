@@ -1,6 +1,7 @@
 """The customer's chat page. app.py opens it; run the app with:  uv run streamlit run app.py"""
 from datetime import datetime
 
+import pandas as pd
 import streamlit as st
 
 import config
@@ -47,7 +48,8 @@ def other_free_days(tool_log):
     so the table shows exactly what the code found free."""
     for entry in reversed(tool_log):
         if entry["tool"] == "check_availability":
-            return [{"Day": datetime.fromisoformat(d["day"]).strftime("%a %d %b"), "Free start times": d["summary"]}
+            return [{"Day": datetime.fromisoformat(d["day"]).strftime("%a %d %b"),
+                     "Free start times": ", ".join(d["free_starts"])}
                     for d in entry["result"].get("free_days", [])[1:]] or None
     return None
 
@@ -99,7 +101,7 @@ for msg in st.session_state.messages:
             st.markdown(msg["content"])
         if msg.get("days"):
             st.caption("Other free days")
-            st.dataframe(msg["days"], hide_index=True)
+            st.table(pd.DataFrame(msg["days"]).set_index("Day"))  # a table wraps long rows of times
 
 proposal = st.session_state.proposal
 if proposal:
