@@ -36,7 +36,8 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
 - Free times: `check_availability` gives the five next days with free times, from the day the
   customer wants (or today). The assistant offers the first one; the chat shows the other four in a
   table under its answer, built from the tool's result, not written by the model.
-- Scheduling rules in code: opening hours, open days, no job over lunch, one
+- Scheduling rules in code: opening hours, open days, closed on Portuguese and Lisbon public
+  holidays (`closed_days` in `data/shop.json`, listed in the FAQ too), no job over lunch, one
   mechanic and (if needed) one lift free for the whole job.
 - Booking and cancelling only happen when the user presses Confirm. The slot is
   checked again at that moment.
@@ -92,7 +93,7 @@ log already times each call).
 | `garagedesk/clock.py` | the time in the shop's time zone |
 | `garagedesk/logs.py` | log setup and timed spans |
 | `garagedesk/docs_qa.py` | splits `shop_docs/` into sections and finds the ones that answer a question (BM25) |
-| `data/shop.json` | services, prices, mechanics, lifts, hours |
+| `data/shop.json` | services, prices, mechanics, lifts, hours, holidays |
 | `data/demo_bookings.json` | three example bookings for one car |
 | `shop_docs/` | price list, FAQ, warranty, cancellation rules |
 | `samples/warning_lights/` | drawn dashboard photos with their expected answers |
@@ -104,6 +105,6 @@ log already times each call).
 | `docs/proposal/` | technical proposal (frontend and data part) and team handoff notes |
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
 | `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
-| `tests/` | 96 offline tests: scheduling, next free days, tools, look-up and cancel by phone, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
+| `tests/` | 100 offline tests: scheduling, next free days, tools, look-up and cancel by phone, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.

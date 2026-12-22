@@ -80,8 +80,8 @@ def new_year(monkeypatch):
 def test_check_availability_gives_the_five_next_free_days(tmp_path, monkeypatch, new_year):
     use_bookings(tmp_path, monkeypatch, [])
     result = run_tool("check_availability", {"service": "oil_change"})        # no day: the soonest
-    assert [d["day"] for d in result["free_days"]] == ["2030-01-01", "2030-01-02", "2030-01-03",
-                                                       "2030-01-04", "2030-01-07"]   # the weekend skipped
+    assert [d["day"] for d in result["free_days"]] == ["2030-01-02", "2030-01-03", "2030-01-04",
+                                                       "2030-01-07", "2030-01-08"]   # New Year and the weekend skipped
     assert result["free_days"][0]["free_starts"][0] == "08:30"
     assert "note" not in result
 
@@ -96,4 +96,11 @@ def test_check_availability_on_a_closed_day_starts_at_the_next_free_one(tmp_path
 def test_check_availability_never_starts_in_the_past(tmp_path, monkeypatch, new_year):
     use_bookings(tmp_path, monkeypatch, [])
     result = run_tool("check_availability", {"service": "oil_change", "day": "2029-12-20"})
-    assert result["free_days"][0]["day"] == "2030-01-01"
+    assert result["free_days"][0]["day"] == "2030-01-02"          # today is New Year's Day: closed
+
+
+def test_check_availability_on_a_holiday_says_why(tmp_path, monkeypatch, new_year):
+    use_bookings(tmp_path, monkeypatch, [])
+    result = run_tool("check_availability", {"service": "oil_change", "day": "2030-12-25"})
+    assert result["free_days"][0]["day"] == "2030-12-26"
+    assert "closed for Christmas Day" in result["note"]

@@ -1,7 +1,7 @@
 """Tests for the booking rules. Run with:  uv run pytest"""
 from datetime import date, datetime
 
-from garagedesk.scheduling import free_starts, next_free_days, pick_resources, within_hours
+from garagedesk.scheduling import closed_day, free_starts, next_free_days, pick_resources, within_hours
 
 SHOP = {
     "open_days": [0, 1, 2, 3, 4],
@@ -80,3 +80,21 @@ def test_a_full_day_is_left_out():
     days = next_free_days(SHOP, MONDAY, 60, False, full, count=2, now=BEFORE)
     assert [d for d, _ in days] == [date(2030, 1, 8), date(2030, 1, 9)]
 
+
+
+HOLIDAYS = {**SHOP, "closed_days": [{"date": "12-25", "name": "Christmas Day"},
+                                    {"date": "2030-01-08", "name": "A holiday that moves"}]}
+
+
+def test_the_shop_is_closed_on_its_holidays_every_year():
+    assert closed_day(HOLIDAYS, date(2030, 12, 25)) == "Christmas Day"
+    assert closed_day(HOLIDAYS, date(2031, 12, 25)) == "Christmas Day"     # "MM-DD": every year
+    assert closed_day(HOLIDAYS, date(2030, 1, 8)) == "A holiday that moves"
+    assert closed_day(HOLIDAYS, date(2031, 1, 8)) is None                  # "YYYY-MM-DD": that year only
+    assert closed_day(HOLIDAYS, MONDAY) is None
+    assert free_starts(HOLIDAYS, date(2030, 12, 25), 60, False, [], now=BEFORE) == []   # a Wednesday
+
+
+def test_the_next_free_days_skip_a_holiday():
+    days = next_free_days(HOLIDAYS, MONDAY, 60, False, [], count=2, now=BEFORE)
+    assert [d for d, _ in days] == [date(2030, 1, 7), date(2030, 1, 9)]   # Tuesday 8 is closed

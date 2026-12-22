@@ -4,7 +4,8 @@ Plain functions over plain data: no files, no model. That keeps the rules easy
 to test (tests/test_scheduling.py).
 
 The rules:
-- the shop works on its open days, between opening and closing time;
+- the shop works on its open days, between opening and closing time, and not on its closed days
+  (public holidays in shop.json: "MM-DD" every year, "YYYY-MM-DD" once, for holidays that move with Easter);
 - no job runs over the lunch break;
 - a job needs one mechanic for the whole job, and one lift for the whole job if
   the service needs a lift;
@@ -24,10 +25,18 @@ def overlaps(start_a, end_a, start_b, end_b):
     return start_a < end_b and start_b < end_a
 
 
+def closed_day(shop, day):
+    """The name of the holiday if the shop is closed on `day`, else None."""
+    for closed in shop.get("closed_days", []):
+        if closed["date"] in (f"{day:%m-%d}", day.isoformat()):
+            return closed["name"]
+    return None
+
+
 def within_hours(shop, start, end):
     """True if the job fits inside one working day and does not touch lunch."""
     day = start.date()
-    if day.weekday() not in shop["open_days"] or end.date() != day:
+    if day.weekday() not in shop["open_days"] or end.date() != day or closed_day(shop, day):
         return False
     if start < at(day, shop["opens"]) or end > at(day, shop["closes"]):
         return False

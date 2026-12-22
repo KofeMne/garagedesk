@@ -50,7 +50,9 @@ def check_availability(args):
               "how_to_answer": "Offer the first day and a few of its times. The app shows the other days "
                                "in a table under your answer: do not list them, you may mention the table."}
     if args.day and days[0][0] != args.day:
-        result["note"] = f"Nothing free on {args.day} (closed, full or already past); the first day is the next free one."
+        holiday = scheduling.closed_day(shop, args.day)
+        why = f"the workshop is closed for {holiday}" if holiday else "closed, full or already past"
+        result["note"] = f"Nothing free on {args.day} ({why}); the first day is the next free one."
     return result
 
 
