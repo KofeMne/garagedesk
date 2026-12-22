@@ -53,3 +53,9 @@ def test_history_by_phone_on_the_page(page):
     phone.set_value("900 000 001").run()                   # the demo customer, without +351
     [summary] = [m.value for m in page.markdown if "visit(s)" in m.value]
     assert "Ana Demo" in summary and "3 visit(s)" in summary and "1 car(s)" in summary
+
+
+def test_all_bookings_shows_the_phone(page):
+    table = page.dataframe[0].value
+    assert "phone" in table.columns
+    assert table["phone"].iloc[0] == "+351 900 000 001"

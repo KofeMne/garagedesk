@@ -128,6 +128,6 @@ with history_tab:
                     card(booking, actions=False)
 
 with all_tab:
-    columns = ("reference", "status", "urgency", "start", "service", "customer_name", "car", "plate", "mechanic", "lift")
+    columns = ("reference", "status", "urgency", "start", "service", "customer_name", "phone", "car", "plate", "mechanic", "lift")
     rows = [{k: b.get(k) for k in columns} for b in sorted(store.load_bookings(), key=lambda b: b["start"])]
     st.dataframe(rows, hide_index=True, use_container_width=True)
