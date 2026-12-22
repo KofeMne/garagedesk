@@ -33,7 +33,7 @@ history is every booking with its plate**, oldest first.
 | `created_at` | `2026-12-03T17:20` | store | the admin sees the newest requests first |
 | `customer_name` | `Ana Demo` | Gemini, from the chat | who is coming |
 | `phone` | `+351900000001` | Gemini, required; code checks it (9 to 15 digits) and stores it as digits with the `+` (`schemas.phone_key`) | with the reference, the customer looks up or cancels a booking; the admin can call if the slot changes |
-| `car` | `Dacia Sandero` | Gemini | the mechanic prepares the right parts |
+| `car` | `Dacia Sandero` | Gemini, or the admin from a list; code checks the make is one we know (`data/cars.json`) and a model is given, and writes it in one form (`vw golf` → `Volkswagen Golf`) | the mechanic prepares the right parts |
 | `plate` | `00-GD-01` | Gemini, optional | links the visit to the car's history |
 | `problem` | "The brakes squeak when I stop" | Gemini, the customer's words | the mechanic reads what the customer actually said |
 | `urgency` | `soon` | Gemini: `routine` / `soon` / `urgent` | the admin handles safety problems first |

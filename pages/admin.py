@@ -8,7 +8,7 @@ from datetime import datetime, time
 
 import streamlit as st
 
-from garagedesk import admin, clock, store
+from garagedesk import admin, cars, clock, store
 
 BADGE = {"urgent": ":red-badge[urgent]", "soon": ":orange-badge[soon]", "routine": ":gray-badge[routine]"}
 STATUS = {"pending": ":blue-badge[pending]", "confirmed": ":green-badge[confirmed]", "done": ":gray-badge[done]",
@@ -104,8 +104,13 @@ def add_booking_dialog():
     left, right = st.columns(2)
     name = left.text_input("Customer's name", key="nb_name")
     phone = right.text_input("Phone", key="nb_phone", placeholder="+351 912 345 678")
-    car = left.text_input("Car (make and model)", key="nb_car", placeholder="e.g. Dacia Sandero")
-    plate = right.text_input("Number plate (optional)", key="nb_plate")
+    # Type to filter, or scroll the list. A model we do not list can be typed in (accept_new_options).
+    make = left.selectbox("Car make", cars.makes(), index=None, key="nb_make", placeholder="Type or choose")
+    model = right.selectbox("Model", cars.models(make) if make else [], index=None, key="nb_model",
+                            accept_new_options=True, disabled=not make,
+                            placeholder="Type or choose" if make else "Choose the make first")
+    car = f"{make} {model}" if make and model else (make or "")
+    plate = left.text_input("Number plate (optional)", key="nb_plate")
     problem = st.text_input("Problem, in the customer's words (optional)", key="nb_problem")
     urgency = st.segmented_control("Urgency", ["routine", "soon", "urgent"], key="nb_urgency", default="routine")
     if st.button("Add booking", type="primary", disabled=not times, key="nb_add"):

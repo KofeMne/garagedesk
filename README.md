@@ -45,6 +45,10 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
   (`docs/DATA.md`). A new booking is `pending` until the admin confirms it.
   A phone number is required and checked (9 to 15 digits); it is stored in one form, so it can later be
   compared with the one the customer types to look up or cancel a booking.
+- The car must be a make we know (56 makes in `data/cars.json`, short names like VW or Mercedes
+  work) and a model; a model not in the list is accepted. Without a model, or with an unknown make,
+  the assistant asks again (`garagedesk/cars.py`). The admin picks the make and model from lists
+  that filter as you type.
 - When a Gemini call fails, the chat says what to do in plain words instead of the raw error:
   429 wait a minute, 5xx try again, 404 start a new conversation (`garagedesk/errors.py`).
 - A photo of a dashboard warning light can be attached in the chat. Gemini reads
@@ -90,12 +94,14 @@ log already times each call).
 | `garagedesk/photos.py` | reads a dashboard photo and checks the reading |
 | `garagedesk/admin.py` | what the admin sees and the allowed status changes |
 | `garagedesk/notify.py` | tells the chat when the workshop answers a booking |
+| `garagedesk/cars.py` | car makes and models, and the check on the car a customer gives |
 | `garagedesk/errors.py` | what the chat says when a Gemini call fails |
 | `garagedesk/store.py` | reads and writes the JSON files |
 | `garagedesk/clock.py` | the time in the shop's time zone |
 | `garagedesk/logs.py` | log setup and timed spans |
 | `garagedesk/docs_qa.py` | splits `shop_docs/` into sections and finds the ones that answer a question (BM25) |
 | `data/shop.json` | services, prices, mechanics, lifts, hours, holidays |
+| `data/cars.json` | car makes the workshop works on, their models, short names |
 | `data/demo_bookings.json` | three example bookings for one car |
 | `shop_docs/` | price list, FAQ, warranty, cancellation rules |
 | `samples/warning_lights/` | drawn dashboard photos with their expected answers |

@@ -72,7 +72,9 @@ def test_the_admin_adds_a_booking_in_a_dialog(page, monkeypatch):
     page.session_state["nb_time"] = "09:00"
     page.text_input(key="nb_name").set_value("Rui Demo")
     page.text_input(key="nb_phone").set_value("12345")      # a wrong phone first
-    page.text_input(key="nb_car").set_value("Renault Clio").run()
+    page.selectbox(key="nb_make").set_value("Renault").run()
+    assert "Clio" in page.selectbox(key="nb_model").options            # the models of that make
+    page.selectbox(key="nb_model").set_value("Clio").run()
     page.button(key="nb_add").click().run()
     assert "phone" in page.error[0].value                    # the dialog says what is wrong
     assert store.find_booking("GD-0004") is None
@@ -81,6 +83,7 @@ def test_the_admin_adds_a_booking_in_a_dialog(page, monkeypatch):
     booking = store.find_booking("GD-0004")
     assert booking["status"] == "confirmed" and booking["start"] == "2030-01-07T09:00"
     assert booking["customer_name"] == "Rui Demo" and booking["phone"] == "+351912345678"
+    assert booking["car"] == "Renault Clio"
     assert "nb_name" not in [t.key for t in page.text_input]  # the dialog is closed
     assert page.success[0].value.startswith("GD-0004 booked and confirmed")   # a green message
 

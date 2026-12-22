@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
 
+from garagedesk import cars
+
 SERVICE = "Service id, e.g. oil_change. Call get_service_price without a service to see them all."
 
 # pending: the customer pressed Confirm, the shop has not confirmed yet.
@@ -45,6 +47,9 @@ def _checked_phone(phone):
 
 # Required: the customer needs it, with the reference, to look up or cancel a booking (proposal, plan item 1).
 Phone = Annotated[str, AfterValidator(_checked_phone)]
+
+# A make we know (data/cars.json) and a model, stored in one form: 'vw golf' -> 'Volkswagen Golf'.
+Car = Annotated[str, AfterValidator(cars.normalize)]
 
 
 class WarningLightReading(BaseModel):
@@ -98,7 +103,8 @@ class BookSlot(BaseModel):
     service: str = Field(description=SERVICE)
     start: datetime.datetime = Field(description="Start time, one returned by check_availability, YYYY-MM-DDTHH:MM")
     customer_name: str = Field(description="Customer's name")
-    car: str = Field(description="Make and model, e.g. 'Dacia Sandero'")
+    car: Car = Field(description="Make and model, e.g. 'Dacia Sandero'. Both are needed: ask for the model "
+                                 "if the customer gives only the make")
     plate: str | None = Field(default=None, description="Number plate, only if the customer gave it")
     phone: Phone = Field(description="Customer's phone number, e.g. +351 912 345 678. Required: with the "
                                      "reference it is how the customer can look up or cancel the booking later")
