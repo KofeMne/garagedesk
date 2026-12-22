@@ -28,7 +28,7 @@ history is every booking with its plate**, oldest first.
 
 | Field | Example | Who fills it | Why we need it |
 |---|---|---|---|
-| `reference` | `GD-0003` | store | the customer quotes it to check or cancel |
+| `reference` | `GD-0003` | store | the customer quotes it, with the phone, to check or cancel |
 | `status` | `pending` | store, then admin | see below |
 | `created_at` | `2026-12-03T17:20` | store | the admin sees the newest requests first |
 | `customer_name` | `Ana Demo` | Gemini, from the chat | who is coming |

@@ -4,7 +4,7 @@ from datetime import datetime
 import streamlit as st
 
 import config
-from garagedesk import agent, errors, notify, photos, scheduling, store
+from garagedesk import agent, errors, notify, photos, scheduling, store, tools
 
 CHAT_KEYS = ("messages", "previous_id", "proposal", "note", "tool_log", "my_bookings")
 CHECK_EVERY = "10s"  # how often the chat looks for the workshop's answer
@@ -44,6 +44,14 @@ def say(text):
 def confirm(proposal):
     """The user's click. Only here is a booking written or cancelled."""
     if proposal["action"] == "cancel":
+        # Check again: the workshop may have finished or cancelled it since the model proposed it.
+        booking = store.find_booking(proposal["reference"])
+        if booking is None or booking["status"] not in tools.OPEN:
+            status = booking["status"] if booking else "gone"
+            say(f"Booking {proposal['reference']} is {status} now, so it was not cancelled.")
+            st.session_state.note = f"The customer pressed Confirm, but booking {proposal['reference']} is {status}."
+            st.session_state.proposal = None
+            return
         store.cancel_booking(proposal["reference"])
         st.session_state.my_bookings[proposal["reference"]] = "cancelled"  # the customer knows already
         say(f"Booking {proposal['reference']} is cancelled.")

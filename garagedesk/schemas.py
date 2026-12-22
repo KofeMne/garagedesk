@@ -28,6 +28,14 @@ def phone_key(phone):
     return ("+" if phone.startswith(("+", "00")) else "") + (digits[2:] if phone.startswith("00") else digits)
 
 
+def same_phone(typed, stored):
+    """True if `typed` is the phone in a booking, however either is written. The admin or the customer may
+    leave out the country code: '913 788 184' finds '+351 913 788 184'. At least 9 digits, so a few digits
+    never match many customers."""
+    typed_digits, stored_digits = phone_key(typed).lstrip("+"), phone_key(stored).lstrip("+")
+    return len(typed_digits) >= 9 and stored_digits.endswith(typed_digits)
+
+
 def _checked_phone(phone):
     key = phone_key(phone)
     if not re.fullmatch(r"\+?\d{9,15}", key) or re.search(r"[^\d\s()+.-]", phone):
@@ -97,12 +105,18 @@ class BookSlot(BaseModel):
     urgency: Urgency = Field(default="routine", description=URGENCY)
 
 
+OWNER_PHONE = ("The phone number the customer gave when booking, as they type it now. Ask for it: "
+               "without the right phone the booking is not shown or cancelled")
+
+
 class FindBooking(BaseModel):
     reference: str = Field(description="Booking reference, like GD-0001")
+    phone: str = Field(description=OWNER_PHONE)
 
 
 class CancelBooking(BaseModel):
     reference: str = Field(description="Booking reference, like GD-0001")
+    phone: str = Field(description=OWNER_PHONE)
 
 
 class SearchShopDocs(BaseModel):

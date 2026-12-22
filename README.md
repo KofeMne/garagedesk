@@ -29,6 +29,10 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
 - Chat in Streamlit, with the conversation chained through the Interactions API.
 - Agent loop with tools, stopped after `MAX_ROUNDS` rounds (config.py).
 - Tools: `get_service_price`, `check_availability`, `find_booking` (read only), `book_slot`, `cancel_booking`.
+- `find_booking` and `cancel_booking` need the reference **and** the phone the booking was made with,
+  checked in code: references are easy to guess, so a reference alone shows no one's data. A wrong
+  reference and a wrong phone get the same answer. Only a pending or confirmed booking can be cancelled,
+  checked again when the customer presses Confirm.
 - Scheduling rules in code: opening hours, open days, no job over lunch, one
   mechanic and (if needed) one lift free for the whole job.
 - Booking and cancelling only happen when the user presses Confirm. The slot is
@@ -97,6 +101,6 @@ log already times each call).
 | `docs/proposal/` | technical proposal (frontend and data part) and team handoff notes |
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
 | `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
-| `tests/` | 80 offline tests: scheduling, tools, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
+| `tests/` | 88 offline tests: scheduling, tools, look-up and cancel by phone, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.

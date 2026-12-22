@@ -6,7 +6,7 @@ pending -> confirmed or cancelled; confirmed -> done, missed or cancelled.
 import hmac
 import config
 from garagedesk import clock, store
-from garagedesk.schemas import phone_key
+from garagedesk.schemas import same_phone
 
 NEXT_STATUS = {"pending": ("confirmed", "cancelled"),
                "confirmed": ("done", "missed", "cancelled")}
@@ -52,14 +52,6 @@ def history(plate):
     key = plate_key(plate)
     return sorted((b for b in store.load_bookings() if key and plate_key(b.get("plate")) == key),
                   key=lambda b: b["start"])
-
-
-def same_phone(typed, stored):
-    """True if `typed` is the phone in a booking, however either is written. The admin may leave out
-    the country code: '913 788 184' finds '+351 913 788 184'. At least 9 digits, so a few digits
-    never match many customers."""
-    typed_digits, stored_digits = phone_key(typed).lstrip("+"), phone_key(stored).lstrip("+")
-    return len(typed_digits) >= 9 and stored_digits.endswith(typed_digits)
 
 
 def customer_history(phone):

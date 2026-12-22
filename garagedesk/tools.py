@@ -14,7 +14,10 @@ from pydantic import ValidationError
 from garagedesk import docs_qa, scheduling, store
 from garagedesk.logs import fields, log
 from garagedesk.schemas import (BookSlot, CancelBooking, CheckAvailability, FindBooking, GetServicePrice,
-                                SearchShopDocs)
+                                SearchShopDocs, same_phone)
+
+# Bookings a customer may still cancel; done, missed or cancelled ones are history (docs/DATA.md).
+OPEN = ("pending", "confirmed")
 
 
 def unknown_service(service_id):
@@ -63,18 +66,30 @@ def book_slot(args):
                           "Summarise the booking and ask them to press it."}
 
 
+def own_booking(args):
+    """The booking, only if the phone matches the one it was made with. References are easy to guess
+    (GD-0001, GD-0002...), so the reference alone never shows a customer's name or phone.
+    A wrong reference and a wrong phone get the same answer: it says nothing about who booked what."""
+    booking = store.find_booking(args.reference)
+    if booking is None or not booking.get("phone") or not same_phone(args.phone, booking["phone"]):
+        return None, {"error": f"No booking {args.reference} with this phone number. Ask the customer to check "
+                               "the reference and the phone they gave when booking. Do not say which one is wrong."}
+    return booking, None
+
+
 def find_booking(args):
     """Read only: show a booking, change nothing."""
-    booking = store.find_booking(args.reference)
-    if booking is None:
-        return {"error": f"No booking with reference {args.reference}."}
-    return {"booking": booking}
+    booking, error = own_booking(args)
+    return error or {"booking": booking}
 
 
 def cancel_booking(args):
-    booking = store.find_booking(args.reference)
-    if booking is None or booking["status"] == "cancelled":
-        return {"error": f"No active booking with reference {args.reference}."}
+    booking, error = own_booking(args)
+    if error:
+        return error
+    if booking["status"] not in OPEN:
+        return {"error": f"Booking {booking['reference']} is {booking['status']}: only a pending or confirmed "
+                         "booking can be cancelled."}
     return {"needs_confirmation": True, "proposal": {"action": "cancel", **booking},
             "what_to_do": "Not cancelled yet. A Confirm button is now shown to the user. Ask them to press it."}
 
@@ -99,9 +114,10 @@ TOOLS = {
     "book_slot": (BookSlot, book_slot,
                   "Prepare a booking. The user still has to confirm it with a button."),
     "find_booking": (FindBooking, find_booking,
-                     "Look up a booking by its reference and show its details. Changes nothing."),
+                     "Look up a booking by its reference and the customer's phone, and show its details. Changes nothing."),
     "cancel_booking": (CancelBooking, cancel_booking,
-                       "Prepare the cancellation of a booking. The user still has to confirm it."),
+                       "Prepare the cancellation of a booking, by its reference and the customer's phone. "
+                       "The user still has to confirm it."),
     "search_shop_docs": (SearchShopDocs, search_shop_docs,
                          "Find the parts of the shop's documents (price list, FAQ, warranty, cancellation rules) "
                          "that answer a question. Changes nothing."),
