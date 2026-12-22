@@ -33,6 +33,9 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
   checked in code: references are easy to guess, so a reference alone shows no one's data. A wrong
   reference and a wrong phone get the same answer. Only a pending or confirmed booking can be cancelled,
   checked again when the customer presses Confirm.
+- Free times: `check_availability` gives the five next days with free times, from the day the
+  customer wants (or today). The assistant offers the first one; the chat shows the other four in a
+  table under its answer, built from the tool's result, not written by the model.
 - Scheduling rules in code: opening hours, open days, no job over lunch, one
   mechanic and (if needed) one lift free for the whole job.
 - Booking and cancelling only happen when the user presses Confirm. The slot is
@@ -101,6 +104,6 @@ log already times each call).
 | `docs/proposal/` | technical proposal (frontend and data part) and team handoff notes |
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
 | `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
-| `tests/` | 89 offline tests: scheduling, tools, look-up and cancel by phone, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
+| `tests/` | 97 offline tests: scheduling, next free days, tools, look-up and cancel by phone, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.

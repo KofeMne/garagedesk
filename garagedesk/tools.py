@@ -11,7 +11,7 @@ from datetime import timedelta
 
 from pydantic import ValidationError
 
-from garagedesk import docs_qa, scheduling, store
+from garagedesk import clock, docs_qa, scheduling, store
 from garagedesk.logs import fields, log
 from garagedesk.schemas import (BookSlot, CancelBooking, CheckAvailability, FindBooking, GetServicePrice,
                                 SearchShopDocs, same_phone)
@@ -37,13 +37,22 @@ def check_availability(args):
     service = store.find_service(args.service)
     if service is None:
         return unknown_service(args.service)
-    starts = scheduling.free_starts(store.load_shop(), args.day, service["minutes"],
-                                    service["needs_lift"], store.load_bookings())
-    if not starts:
-        return {"day": str(args.day), "free_starts": [],
-                "note": "Nothing free that day (closed, full or already past). Offer another day."}
-    return {"day": str(args.day), "service": service["name"], "minutes": service["minutes"],
-            "free_starts": [s.strftime("%H:%M") for s in starts]}
+    shop = store.load_shop()
+    from_day = max(args.day or clock.today(), clock.today())
+    days = scheduling.next_free_days(shop, from_day, service["minutes"], service["needs_lift"],
+                                     store.load_bookings())
+    if not days:
+        return {"free_days": [], "note": "Nothing free in the next weeks. Suggest calling the workshop."}
+    result = {"service": service["name"], "minutes": service["minutes"],
+              "free_days": [{"day": str(day), "weekday": f"{day:%A}",
+                             "free_starts": [s.strftime("%H:%M") for s in starts],
+                             "summary": scheduling.time_ranges(starts, shop["slot_minutes"])}
+                            for day, starts in days],
+              "how_to_answer": "Offer the first day and a few of its times. The app shows the other days "
+                               "in a table under your answer: do not list them, you may mention the table."}
+    if args.day and days[0][0] != args.day:
+        result["note"] = f"Nothing free on {args.day} (closed, full or already past); the first day is the next free one."
+    return result
 
 
 def book_slot(args):
@@ -110,7 +119,8 @@ TOOLS = {
     "get_service_price": (GetServicePrice, get_service_price,
                           "Price, duration and typical symptoms of one service, or of all services."),
     "check_availability": (CheckAvailability, check_availability,
-                           "Free start times on one day for one service."),
+                           "The first five days with free start times for one service, from the day the "
+                           "customer wants (or today)."),
     "book_slot": (BookSlot, book_slot,
                   "Prepare a booking. The user still has to confirm it with a button."),
     "find_booking": (FindBooking, find_booking,

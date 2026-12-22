@@ -1,7 +1,7 @@
 """Tests for the booking rules. Run with:  uv run pytest"""
 from datetime import date, datetime
 
-from garagedesk.scheduling import free_starts, pick_resources, within_hours
+from garagedesk.scheduling import free_starts, next_free_days, pick_resources, time_ranges, within_hours
 
 SHOP = {
     "open_days": [0, 1, 2, 3, 4],
@@ -66,3 +66,22 @@ def test_past_times_are_not_offered():
     now = datetime(2030, 1, 7, 15, 0)
     starts = free_starts(SHOP, MONDAY, 60, False, [], now=now)
     assert all(s > now for s in starts)
+
+
+def test_the_next_free_days_skip_the_weekend():
+    days = next_free_days(SHOP, SUNDAY, 60, False, [], now=BEFORE)
+    assert [d for d, _ in days] == [date(2030, 1, 7), date(2030, 1, 8), date(2030, 1, 9),
+                                    date(2030, 1, 10), date(2030, 1, 11)]          # Monday to Friday
+    assert days[0][1][0] == datetime(2030, 1, 7, 8, 30)
+
+
+def test_a_full_day_is_left_out():
+    full = [booking("08:30", "18:00", "Mechanic 1", "Lift 1"), booking("08:30", "18:00", "Mechanic 2", None)]
+    days = next_free_days(SHOP, MONDAY, 60, False, full, count=2, now=BEFORE)
+    assert [d for d, _ in days] == [date(2030, 1, 8), date(2030, 1, 9)]
+
+
+def test_start_times_are_shown_as_ranges():
+    starts = [datetime(2030, 1, 7, h, m) for h, m in [(8, 30), (9, 0), (9, 30), (13, 30), (15, 0), (15, 30)]]
+    assert time_ranges(starts, 30) == "08:30–09:30, 13:30, 15:00–15:30"
+    assert time_ranges([], 30) == ""

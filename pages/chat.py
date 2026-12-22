@@ -37,8 +37,19 @@ if "messages" not in st.session_state:
     st.session_state.my_bookings = {}    # reference -> last status the customer saw
 
 
-def say(text):
-    st.session_state.messages.append({"role": "assistant", "content": text})
+def say(text, days=None):
+    st.session_state.messages.append({"role": "assistant", "content": text, "days": days})
+
+
+def other_free_days(tool_log):
+    """The free days after the first one, from the last check_availability in this answer: the model
+    offers the first day in its text, the table under it shows the rest. Built from the tool's result,
+    so the table shows exactly what the code found free."""
+    for entry in reversed(tool_log):
+        if entry["tool"] == "check_availability":
+            return [{"Day": datetime.fromisoformat(d["day"]).strftime("%a %d %b"), "Free start times": d["summary"]}
+                    for d in entry["result"].get("free_days", [])[1:]] or None
+    return None
 
 
 def confirm(proposal):
@@ -86,6 +97,9 @@ for msg in st.session_state.messages:
             st.image(msg["image"], width=280)
         if msg["content"]:
             st.markdown(msg["content"])
+        if msg.get("days"):
+            st.caption("Other free days")
+            st.dataframe(msg["days"], hide_index=True)
 
 proposal = st.session_state.proposal
 if proposal:
@@ -139,7 +153,7 @@ if sent:
         st.session_state.tool_log += log
         if proposals:
             st.session_state.proposal = proposals[-1]
-        say(text)
+        say(text, other_free_days(log))
     except Exception as error:
         text, start_over = errors.user_message(error)
         if start_over:  # the conversation the model remembered is gone: the next message starts a new one

@@ -90,7 +90,8 @@ class GetServicePrice(BaseModel):
 
 class CheckAvailability(BaseModel):
     service: str = Field(description=SERVICE)
-    day: datetime.date = Field(description="The day the customer wants, YYYY-MM-DD")
+    day: datetime.date | None = Field(default=None, description="The day the customer wants, YYYY-MM-DD. "
+                                      "Leave empty when they want the soonest time")
 
 
 class BookSlot(BaseModel):
