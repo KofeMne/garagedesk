@@ -21,7 +21,7 @@ GREETING = (f"Hello! {AI_NOTICE}\n\nDescribe the problem with your car, or attac
             "You can also ask about a booking you have, or about the workshop.\n\n"
             "This is a demo workshop: please use invented names and phone numbers.")
 
-AVATAR = {"assistant": ":material/build:", "user": ":material/person:"}
+AVATAR = {"assistant": str(config.ROOT / "static" / "icon.svg"), "user": ":material/person:"}  # the amber logo: the assistant stands out
 
 st.title("How can we help with your car?")
 st.caption(store.load_shop()["name"])
