@@ -3,11 +3,11 @@
 A test version: one shared password from .env (ADMIN_PASSWORD). The page only
 shows what garagedesk/admin.py returns and passes the clicks to it.
 """
-from datetime import datetime
+from datetime import datetime, time
 
 import streamlit as st
 
-from garagedesk import admin, store
+from garagedesk import admin, clock, store
 
 BADGE = {"urgent": ":red-badge[urgent]", "soon": ":orange-badge[soon]", "routine": ":gray-badge[routine]"}
 STATUS = {"pending": ":blue-badge[pending]", "confirmed": ":green-badge[confirmed]", "done": ":gray-badge[done]",
@@ -38,6 +38,24 @@ if not st.session_state.get("admin_ok"):
 def change(reference, status, note_key=None):
     note = st.session_state.get(note_key) if note_key else None
     st.session_state.admin_message = admin.change_status(reference, status, note)
+
+
+NEW = ("nb_name", "nb_phone", "nb_car", "nb_plate", "nb_problem")  # the customer fields of "Add booking"
+
+
+def add_by_phone():
+    """The Add booking button: admin.add_booking() checks and saves it; on success the form is emptied."""
+    s = st.session_state
+    if not s.get("nb_time"):
+        s.admin_message = "Choose a free time first."
+        return
+    booking, s.admin_message = admin.add_booking(
+        service=s.nb_service, start=datetime.combine(s.nb_day, time.fromisoformat(s.nb_time)),
+        customer_name=s.nb_name.strip(), phone=s.nb_phone, car=s.nb_car.strip(),
+        plate=s.nb_plate.strip() or None, problem=s.nb_problem.strip() or None, urgency=s.nb_urgency or "routine")
+    if booking:
+        for key in NEW:
+            s[key] = ""
 
 
 if message := st.session_state.pop("admin_message", None):
@@ -89,8 +107,8 @@ a.metric("New requests", counts["pending"])
 b.metric("Urgent, open", counts["urgent"])
 c.metric("Jobs today", counts["today"])
 
-new_tab, upcoming_tab, history_tab, all_tab = st.tabs(
-    [f"New requests ({counts['pending']})", "Upcoming", "History", "All bookings"])
+new_tab, upcoming_tab, add_tab, history_tab, all_tab = st.tabs(
+    [f"New requests ({counts['pending']})", "Upcoming", "Add booking", "History", "All bookings"])
 
 with new_tab:
     for booking in admin.requests() or []:
@@ -103,6 +121,29 @@ with upcoming_tab:
         card(booking)
     if not admin.upcoming():
         st.info("No confirmed jobs.")
+
+with add_tab:
+    st.caption("A booking taken by phone or at the desk. It is confirmed at once; "
+               "the same rules as the chat choose a free mechanic and lift.")
+    services = {s["id"]: s for s in store.load_shop()["services"]}
+    left, right = st.columns(2)
+    service_id = left.selectbox("Service", list(services), key="nb_service",
+                                format_func=lambda i: f"{services[i]['name']} · {services[i]['price_eur']} EUR · "
+                                                      f"{services[i]['minutes']} min")
+    day = right.date_input("Day", min_value=clock.today(), key="nb_day", format="DD/MM/YYYY")
+    times = [t.strftime("%H:%M") for t in admin.free_times(service_id, day)]
+    if times:
+        st.pills("Free start time", times, key="nb_time")
+    else:
+        st.info("Nothing free that day (closed, a holiday, full or already past). Choose another day.")
+    left, right = st.columns(2)
+    left.text_input("Customer's name", key="nb_name")
+    right.text_input("Phone", key="nb_phone", placeholder="+351 912 345 678")
+    left.text_input("Car (make and model)", key="nb_car", placeholder="e.g. Dacia Sandero")
+    right.text_input("Number plate (optional)", key="nb_plate")
+    st.text_input("Problem, in the customer's words (optional)", key="nb_problem")
+    st.segmented_control("Urgency", ["routine", "soon", "urgent"], key="nb_urgency", default="routine")
+    st.button("Add booking", type="primary", on_click=add_by_phone, disabled=not times)
 
 with history_tab:
     by = st.radio("Find by", ["Number plate", "Phone"], horizontal=True,

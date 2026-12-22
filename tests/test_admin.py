@@ -1,6 +1,6 @@
 """Tests for what the admin can do. Run with:  uv run pytest"""
 import json
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 
@@ -72,3 +72,36 @@ def test_history_by_phone_shows_every_car_of_the_customer(bookings):
     assert admin.customer_history("900 000 001") == visits                   # without the country code
     assert admin.customer_history("0001") == []                              # too few digits
     assert admin.customer_history("+351 900 000 002") == []
+
+
+NEW_BOOKING = {"service": "brake_pads", "start": datetime(2030, 1, 7, 9, 0), "customer_name": "Rui Demo",
+               "phone": "912 345 678", "car": "Renault Clio", "plate": None, "problem": "Brakes squeak",
+               "urgency": "soon"}
+
+
+def test_the_admin_adds_a_booking_taken_by_phone(bookings):
+    booking, message = admin.add_booking(**NEW_BOOKING)
+    assert booking["status"] == "confirmed"                 # no request to confirm: the admin took it
+    assert booking["reference"] == "GD-0004" and booking["reference"] in message
+    assert booking["end"] == "2030-01-07T10:30"              # brake pads take 90 minutes
+    assert booking["mechanic"] and booking["lift"]           # chosen by the scheduling rules
+    assert booking["phone"] == "912345678" and booking["price_eur"] == 120
+    assert store.find_booking("GD-0004") == booking
+
+
+def test_a_booking_by_phone_is_checked_like_one_from_the_chat(bookings):
+    assert admin.add_booking(**{**NEW_BOOKING, "phone": "12345"})[0] is None
+    assert "phone" in admin.add_booking(**{**NEW_BOOKING, "phone": "12345"})[1]
+    assert admin.add_booking(**{**NEW_BOOKING, "customer_name": " "}) == (None, "Fill in the customer's name.")
+    saturday = {**NEW_BOOKING, "start": datetime(2030, 1, 5, 9, 0)}
+    assert "no longer free" in admin.add_booking(**saturday)[1]
+    assert len(store.load_bookings()) == 3                   # nothing was saved
+
+
+def test_a_taken_time_disappears_from_the_free_times(bookings):
+    nine = datetime(2030, 1, 7, 9, 0)
+    for _ in range(3):                                       # three lifts
+        admin.add_booking(**NEW_BOOKING)
+    assert nine not in admin.free_times("brake_pads", date(2030, 1, 7))
+    assert "no longer free" in admin.add_booking(**NEW_BOOKING)[1]
+    assert nine in admin.free_times("diagnostics", date(2030, 1, 7))   # no lift needed: a mechanic is free

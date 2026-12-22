@@ -52,6 +52,9 @@ customer presses Confirm ──> pending ──admin confirms──> confirmed �
                                └──────────> cancelled <─────┘   (customer or admin)
 ```
 
+A booking the admin enters on the admin page (Add booking, e.g. after a phone call)
+starts as `confirmed`: the admin took it, so there is nothing to confirm.
+
 A `confirmed` booking whose customer did not come becomes `missed`
 (`shop_docs/cancellation.md`). Every status except `cancelled` holds a mechanic
 and a lift for its time.

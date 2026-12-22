@@ -59,3 +59,20 @@ def test_all_bookings_shows_the_phone(page):
     table = page.dataframe[0].value
     assert "phone" in table.columns
     assert table["phone"].iloc[0] == "+351 900 000 001"
+
+
+def test_the_admin_adds_a_booking_on_the_page(page, monkeypatch):
+    from datetime import date, datetime
+    from garagedesk import clock
+    monkeypatch.setattr(clock, "now", lambda: datetime(2030, 1, 1, 7, 0))
+    page.date_input(key="nb_day").set_value(date(2030, 1, 7)).run()
+    page.session_state["nb_time"] = "09:00"
+    page.text_input(key="nb_name").set_value("Rui Demo")
+    page.text_input(key="nb_phone").set_value("+351 912 345 678")
+    page.text_input(key="nb_car").set_value("Renault Clio").run()
+    [add] = [b for b in page.button if b.label == "Add booking"]
+    add.click().run()
+    booking = store.find_booking("GD-0004")
+    assert booking["status"] == "confirmed" and booking["start"] == "2030-01-07T09:00"
+    assert booking["customer_name"] == "Rui Demo" and booking["phone"] == "+351912345678"
+    assert page.text_input(key="nb_name").value == ""          # the form is empty for the next call
