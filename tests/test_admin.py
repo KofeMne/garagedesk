@@ -105,3 +105,9 @@ def test_a_taken_time_disappears_from_the_free_times(bookings):
     assert nine not in admin.free_times("brake_pads", date(2030, 1, 7))
     assert "no longer free" in admin.add_booking(**NEW_BOOKING)[1]
     assert nine in admin.free_times("diagnostics", date(2030, 1, 7))   # no lift needed: a mechanic is free
+
+
+def test_the_form_opens_on_the_first_free_day(bookings, monkeypatch):
+    from garagedesk import clock
+    monkeypatch.setattr(clock, "now", lambda: datetime(2030, 1, 4, 19, 0))   # Friday evening, closed
+    assert admin.first_free_day("oil_change") == date(2030, 1, 7)          # Monday

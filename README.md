@@ -82,6 +82,8 @@ log already times each call).
 | File | What it does |
 |---|---|
 | `app.py` | entry point: chooses the page (`st.navigation`) |
+| `.streamlit/config.toml` | the look: one dark theme with an amber accent, the Inter font |
+| `static/` | the logo and the Inter font files (served by the app itself, not loaded from Google: no visitor data goes to a font service); `static/fonts/OFL.txt` is the font's licence |
 | `pages/chat.py` | the customer's chat, photo upload, the proposal card with Confirm / Cancel |
 | `pages/admin.py` | the workshop's admin page |
 | `config.py` | model, key, admin password, time zone, log level, file paths, round limit; `setting()` reads `.env` or Streamlit secrets |

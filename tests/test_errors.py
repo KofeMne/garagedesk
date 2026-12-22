@@ -43,9 +43,10 @@ def chat(tmp_path, monkeypatch):
 def test_the_chat_says_it_is_an_ai(chat):
     chat.run()
     notice = "You are chatting with an AI assistant. A person at the workshop confirms every booking."
-    assert chat.info[0].value == notice                       # the line under the title
+    assert notice in chat.main.markdown[1].value              # the line under the title, with its badge
+    assert "AI assistant" in chat.main.markdown[1].value
     [first] = chat.chat_message
-    assert first.avatar == "assistant" and notice in first.markdown[0].value   # and the first message
+    assert first.name == "assistant" and notice in first.markdown[0].value   # and the first message
 
 
 def failing_reply(code):

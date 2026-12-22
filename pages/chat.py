@@ -21,9 +21,11 @@ GREETING = (f"Hello! {AI_NOTICE}\n\nDescribe the problem with your car, or attac
             "You can also ask about a booking you have, or about the workshop.\n\n"
             "This is a demo workshop: please use invented names and phone numbers.")
 
-st.title("GarageDesk")
+AVATAR = {"assistant": ":material/build:", "user": ":material/person:"}
+
+st.title("How can we help with your car?")
 st.caption(store.load_shop()["name"])
-st.info(AI_NOTICE, icon=":material/smart_toy:")
+st.markdown(f":primary-badge[:material/smart_toy: AI assistant] {AI_NOTICE}")
 
 if not config.API_KEY:
     st.error("No API key found. Copy .env.example to .env and fill in GOOGLE_API_KEY.")
@@ -94,7 +96,7 @@ def decline():
 
 
 for msg in st.session_state.messages:
-    with st.chat_message(msg["role"]):
+    with st.chat_message(msg["role"], avatar=AVATAR[msg["role"]]):
         if msg.get("image"):
             st.image(msg["image"], width=280)
         if msg["content"]:
@@ -107,15 +109,17 @@ proposal = st.session_state.proposal
 if proposal:
     with st.container(border=True):
         if proposal["action"] == "book":
+            st.markdown(":material/event_available: **Booking request**")
             st.markdown(f"**{proposal['service_name']}** for {proposal['customer_name']} ({proposal['car']}), "
                         f"phone {proposal['phone']}  \n"
                         f"{proposal['start'].replace('T', ' ')} to {proposal['end'][-5:]}, {proposal['price_eur']} EUR")
             st.caption(f":material/lock: {DATA_NOTICE}")
         else:
+            st.markdown(":material/event_busy: **Cancel booking**")
             st.markdown(f"Cancel booking **{proposal['reference']}** ({proposal['start'].replace('T', ' ')})?")
         left, right = st.columns(2)
-        left.button("Confirm", type="primary", on_click=confirm, args=(proposal,))
-        right.button("Cancel", on_click=decline)
+        left.button("Confirm", type="primary", icon=":material/check:", on_click=confirm, args=(proposal,))
+        right.button("Cancel", icon=":material/close:", on_click=decline)
 
 @st.fragment(run_every=CHECK_EVERY if notify.watching(st.session_state.my_bookings) else None)
 def workshop_answers():
@@ -164,13 +168,13 @@ if sent:
     st.rerun()
 
 with st.sidebar:
-    st.subheader("What the tools did")
-    for entry in st.session_state.tool_log[-10:]:
-        with st.expander(entry["tool"]):
-            st.json({"arguments": entry["arguments"], "result": entry["result"]})
-    st.divider()
-    st.caption(f"Model: `{config.MODEL}`")
-    if st.button("New conversation"):
+    if st.button("New conversation", icon=":material/add_comment:", width="stretch"):
         for key in CHAT_KEYS:  # only the chat: an admin stays logged in
             st.session_state.pop(key, None)
         st.rerun()
+    # For us and the demo: what the model asked the tools, and what they answered.
+    with st.expander("Developer: what the tools did", icon=":material/terminal:"):
+        st.caption(f"Model: `{config.MODEL}`")
+        for entry in st.session_state.tool_log[-10:]:
+            st.markdown(f"**{entry['tool']}**")
+            st.json({"arguments": entry["arguments"], "result": entry["result"]}, expanded=False)

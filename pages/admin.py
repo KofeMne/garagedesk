@@ -45,7 +45,7 @@ if message := st.session_state.pop("admin_message", None):
     st.toast(message)
 
 with st.sidebar:
-    if st.button("Log out"):
+    if st.button("Log out", icon=":material/logout:", width="stretch"):
         st.session_state.admin_ok = False
         st.rerun()
 
@@ -72,14 +72,14 @@ def card(b, actions=True):
         ref = b["reference"]
         if b["status"] == "pending":
             left, right, _ = st.columns([1, 1, 4])
-            left.button("Confirm", key=f"ok_{ref}", type="primary", on_click=change, args=(ref, "confirmed"))
-            right.button("Refuse", key=f"no_{ref}", on_click=change, args=(ref, "cancelled"))
+            left.button("Confirm", key=f"ok_{ref}", type="primary", icon=":material/check:", on_click=change, args=(ref, "confirmed"))
+            right.button("Refuse", key=f"no_{ref}", icon=":material/close:", on_click=change, args=(ref, "cancelled"))
         elif b["status"] == "confirmed":
             st.text_input("Note after the visit", key=f"note_{ref}", placeholder="e.g. Pads replaced, discs OK.")
             done, missed, cancel, _ = st.columns([1, 1, 1, 3])
-            done.button("Done", key=f"done_{ref}", type="primary", on_click=change, args=(ref, "done", f"note_{ref}"))
-            missed.button("Did not come", key=f"missed_{ref}", on_click=change, args=(ref, "missed", f"note_{ref}"))
-            cancel.button("Cancel", key=f"cancel_{ref}", on_click=change, args=(ref, "cancelled", f"note_{ref}"))
+            done.button("Done", key=f"done_{ref}", type="primary", icon=":material/task_alt:", on_click=change, args=(ref, "done", f"note_{ref}"))
+            missed.button("Did not come", key=f"missed_{ref}", icon=":material/person_off:", on_click=change, args=(ref, "missed", f"note_{ref}"))
+            cancel.button("Cancel", key=f"cancel_{ref}", icon=":material/event_busy:", on_click=change, args=(ref, "cancelled", f"note_{ref}"))
 
 
 # --- a booking taken by phone -------------------------------------------------
@@ -94,7 +94,8 @@ def add_booking_dialog():
     service_id = left.selectbox("Service", list(services), key="nb_service",
                                 format_func=lambda i: f"{services[i]['name']} · {services[i]['price_eur']} EUR · "
                                                       f"{services[i]['minutes']} min")
-    day = right.date_input("Day", min_value=clock.today(), key="nb_day", format="DD/MM/YYYY")
+    day = right.date_input("Day", value=admin.first_free_day(service_id), min_value=clock.today(), key="nb_day",
+                           format="DD/MM/YYYY")
     times = [t.strftime("%H:%M") for t in admin.free_times(service_id, day)]
     if times:
         start = st.pills("Free start time", times, key="nb_time")
@@ -132,9 +133,9 @@ def add_booking_dialog():
 
 counts = admin.counts()
 a, b, c = st.columns(3)
-a.metric("New requests", counts["pending"])
-b.metric("Urgent, open", counts["urgent"])
-c.metric("Jobs today", counts["today"])
+a.metric("New requests", counts["pending"], border=True)
+b.metric("Urgent, open", counts["urgent"], border=True)
+c.metric("Jobs today", counts["today"], border=True)
 
 SHOW_ADDED_FOR = 4  # seconds the green "booked" message stays
 
@@ -199,4 +200,4 @@ with history_tab:
 with all_tab:
     columns = ("reference", "status", "urgency", "start", "service", "customer_name", "phone", "car", "plate", "mechanic", "lift")
     rows = [{k: b.get(k) for k in columns} for b in sorted(store.load_bookings(), key=lambda b: b["start"])]
-    st.dataframe(rows, hide_index=True, use_container_width=True)
+    st.dataframe(rows, hide_index=True, width="stretch")

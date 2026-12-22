@@ -73,6 +73,14 @@ def free_times(service_id, day):
                                   store.load_bookings())
 
 
+def first_free_day(service_id):
+    """The first day the service can be done, for the admin's form to open on; today if none is found."""
+    service = store.find_service(service_id)
+    days = scheduling.next_free_days(store.load_shop(), clock.today(), service["minutes"], service["needs_lift"],
+                                     store.load_bookings(), count=1) if service else []
+    return days[0][0] if days else clock.today()
+
+
 def add_booking(**fields):
     """A booking the admin enters, e.g. after a phone call. The same checks as a booking from the chat
     (BookSlot: the phone, the service; scheduling: a mechanic and a lift free for the whole job, checked
