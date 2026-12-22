@@ -23,6 +23,9 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
 
 - The chat says it is an AI, under the title and in its first message:
   "You are chatting with an AI assistant. A person at the workshop confirms every booking." (EU AI Act, Article 50)
+- Above Confirm, every booking card says what is stored and that it is deleted when the course ends,
+  and asks not to enter real personal data (the free Gemini tier may use prompts). A real workshop
+  would keep bookings 12 months after the visit (`docs/DATA.md`).
 - Chat in Streamlit, with the conversation chained through the Interactions API.
 - Agent loop with tools, stopped after `MAX_ROUNDS` rounds (config.py).
 - Tools: `get_service_price`, `check_availability`, `find_booking` (read only), `book_slot`, `cancel_booking`.
@@ -94,6 +97,6 @@ log already times each call).
 | `docs/proposal/` | technical proposal (frontend and data part) and team handoff notes |
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
 | `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
-| `tests/` | 79 offline tests: scheduling, tools, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
+| `tests/` | 80 offline tests: scheduling, tools, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.

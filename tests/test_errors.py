@@ -74,3 +74,14 @@ def test_a_lost_conversation_starts_a_new_one(chat, monkeypatch):
     chat.chat_input[0].set_value("Hello again").run()
     assert chat.chat_message[-1].markdown[0].value == errors.LOST
     assert chat.session_state["previous_id"] is None
+
+
+def test_a_booking_card_says_what_is_stored_and_for_how_long(chat):
+    chat.run()
+    chat.session_state["proposal"] = {
+        "action": "book", "service": "oil_change", "service_name": "Oil change", "price_eur": 60,
+        "start": "2030-01-07T09:00", "end": "2030-01-07T10:00", "customer_name": "Test Customer",
+        "phone": "+351900000002", "car": "Dacia Sandero", "mechanic": "Mechanic 1", "lift": None}
+    chat.run()
+    [notice] = [c.value for c in chat.caption if "personal data" in c.value]
+    assert "delete them when the course ends" in notice and "don't enter real personal data" in notice

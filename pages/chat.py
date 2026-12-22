@@ -12,9 +12,13 @@ CHECK_EVERY = "10s"  # how often the chat looks for the workshop's answer
 # EU AI Act, Article 50: people must know they are talking to an AI. Shown under the title on every
 # page load, and in the assistant's first message (proposal, section 5).
 AI_NOTICE = "You are chatting with an AI assistant. A person at the workshop confirms every booking."
+# Shown on every booking card, above Confirm: the moment the data is stored (docs/DATA.md, personal data).
+DATA_NOTICE = ("We store your name, phone, car and the problem you described to handle this booking, "
+               "and delete them when the course ends. This is a demo: please don't enter real personal data.")
 GREETING = (f"Hello! {AI_NOTICE}\n\nDescribe the problem with your car, or attach a photo of a warning light, "
             "and I will suggest the service, its price and a free time. "
-            "You can also ask about a booking you have, or about the workshop.")
+            "You can also ask about a booking you have, or about the workshop.\n\n"
+            "This is a demo workshop: please use invented names and phone numbers.")
 
 st.title("GarageDesk")
 st.caption(store.load_shop()["name"])
@@ -82,6 +86,7 @@ if proposal:
             st.markdown(f"**{proposal['service_name']}** for {proposal['customer_name']} ({proposal['car']}), "
                         f"phone {proposal['phone']}  \n"
                         f"{proposal['start'].replace('T', ' ')} to {proposal['end'][-5:]}, {proposal['price_eur']} EUR")
+            st.caption(f":material/lock: {DATA_NOTICE}")
         else:
             st.markdown(f"Cancel booking **{proposal['reference']}** ({proposal['start'].replace('T', ' ')})?")
         left, right = st.columns(2)

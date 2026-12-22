@@ -85,5 +85,15 @@ A booking holds a name, a phone and an optional plate, which is
 personal data in the EU. We ask only for what the shop needs to do the job and
 reach the customer; the phone is required because, with the reference, it proves a
 booking is the customer's own; the plate is optional. All names, phones and plates
-in this repository are invented. Retention: to be decided by the team
-(proposal: bookings deleted 12 months after the visit).
+in this repository are invented.
+
+**Retention.** In a real workshop a booking is deleted 12 months after the visit
+(team decision). The demo app deletes every booking when the course ends.
+Open point: the warranty on parts is 2 years (`shop_docs/warranty.md`), longer than
+12 months, so a claim in the second year would find no booking.
+
+**What the customer is told.** Above the Confirm button of every booking the chat says
+what is stored, for how long, and asks not to enter real personal data:
+the demo runs on the free Gemini tier, where Google may use what is sent to it.
+A real launch would need a paid tier, a data processing agreement with Google,
+a privacy notice and deletion on request.
