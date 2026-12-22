@@ -118,7 +118,7 @@ def add_booking_dialog():
         if booking is None:
             st.error(message)        # the dialog stays open with what was typed
             return
-        st.session_state.admin_message = message
+        st.session_state.added_message = message
         st.rerun()                   # closes the dialog; the page shows the message and the new booking
 
 
@@ -129,6 +129,9 @@ a, b, c = st.columns(3)
 a.metric("New requests", counts["pending"])
 b.metric("Urgent, open", counts["urgent"])
 c.metric("Jobs today", counts["today"])
+
+if added := st.session_state.pop("added_message", None):
+    st.success(added, icon=":material/check_circle:")   # green, so the admin sees the booking went in
 
 if st.button("Add booking", icon=":material/add:", type="primary"):
     add_booking_dialog()

@@ -82,3 +82,4 @@ def test_the_admin_adds_a_booking_in_a_dialog(page, monkeypatch):
     assert booking["status"] == "confirmed" and booking["start"] == "2030-01-07T09:00"
     assert booking["customer_name"] == "Rui Demo" and booking["phone"] == "+351912345678"
     assert "nb_name" not in [t.key for t in page.text_input]  # the dialog is closed
+    assert page.success[0].value.startswith("GD-0004 booked and confirmed")   # a green message
