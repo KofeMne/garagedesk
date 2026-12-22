@@ -4,20 +4,28 @@ from datetime import datetime
 import streamlit as st
 
 import config
-from garagedesk import agent, notify, photos, scheduling, store
+from garagedesk import agent, errors, notify, photos, scheduling, store
 
 CHAT_KEYS = ("messages", "previous_id", "proposal", "note", "tool_log", "my_bookings")
 CHECK_EVERY = "10s"  # how often the chat looks for the workshop's answer
 
+# EU AI Act, Article 50: people must know they are talking to an AI. Shown under the title on every
+# page load, and in the assistant's first message (proposal, section 5).
+AI_NOTICE = "You are chatting with an AI assistant. A person at the workshop confirms every booking."
+GREETING = (f"Hello! {AI_NOTICE}\n\nDescribe the problem with your car, or attach a photo of a warning light, "
+            "and I will suggest the service, its price and a free time. "
+            "You can also ask about a booking you have, or about the workshop.")
+
 st.title("GarageDesk")
 st.caption(store.load_shop()["name"])
+st.info(AI_NOTICE, icon=":material/smart_toy:")
 
 if not config.API_KEY:
     st.error("No API key found. Copy .env.example to .env and fill in GOOGLE_API_KEY.")
     st.stop()
 
 if "messages" not in st.session_state:
-    st.session_state.messages = []      # what the chat shows
+    st.session_state.messages = [{"role": "assistant", "content": GREETING}]  # what the chat shows
     st.session_state.previous_id = None  # chains each message on the last answer
     st.session_state.proposal = None     # a booking or cancellation waiting for the user's click
     st.session_state.note = ""           # tells the model what the user clicked
@@ -71,7 +79,8 @@ proposal = st.session_state.proposal
 if proposal:
     with st.container(border=True):
         if proposal["action"] == "book":
-            st.markdown(f"**{proposal['service_name']}** for {proposal['customer_name']} ({proposal['car']})  \n"
+            st.markdown(f"**{proposal['service_name']}** for {proposal['customer_name']} ({proposal['car']}), "
+                        f"phone {proposal['phone']}  \n"
                         f"{proposal['start'].replace('T', ' ')} to {proposal['end'][-5:]}, {proposal['price_eur']} EUR")
         else:
             st.markdown(f"Cancel booking **{proposal['reference']}** ({proposal['start'].replace('T', ' ')})?")
@@ -118,8 +127,11 @@ if sent:
         if proposals:
             st.session_state.proposal = proposals[-1]
         say(text)
-    except Exception as e:
-        say(f"The API call failed: {type(e).__name__}. {str(e)[:200]}")
+    except Exception as error:
+        text, start_over = errors.user_message(error)
+        if start_over:  # the conversation the model remembered is gone: the next message starts a new one
+            st.session_state.previous_id = None
+        say(text)
     st.rerun()
 
 with st.sidebar:

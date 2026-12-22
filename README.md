@@ -21,6 +21,8 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
 
 ## What works today
 
+- The chat says it is an AI, under the title and in its first message:
+  "You are chatting with an AI assistant. A person at the workshop confirms every booking." (EU AI Act, Article 50)
 - Chat in Streamlit, with the conversation chained through the Interactions API.
 - Agent loop with tools, stopped after `MAX_ROUNDS` rounds (config.py).
 - Tools: `get_service_price`, `check_availability`, `find_booking` (read only), `book_slot`, `cancel_booking`.
@@ -30,6 +32,10 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
   checked again at that moment.
 - Bookings saved to `data/bookings.json`, checked against the `Booking` record
   (`docs/DATA.md`). A new booking is `pending` until the admin confirms it.
+  A phone number is required and checked (9 to 15 digits); it is stored in one form, so it can later be
+  compared with the one the customer types to look up or cancel a booking.
+- When a Gemini call fails, the chat says what to do in plain words instead of the raw error:
+  429 wait a minute, 5xx try again, 404 start a new conversation (`garagedesk/errors.py`).
 - A photo of a dashboard warning light can be attached in the chat. Gemini reads
   it once into a checked reading; the agent gets that reading, not the image.
 - Admin page (test version, one password from `.env`): new requests with the most
@@ -71,6 +77,7 @@ log already times each call).
 | `garagedesk/photos.py` | reads a dashboard photo and checks the reading |
 | `garagedesk/admin.py` | what the admin sees and the allowed status changes |
 | `garagedesk/notify.py` | tells the chat when the workshop answers a booking |
+| `garagedesk/errors.py` | what the chat says when a Gemini call fails |
 | `garagedesk/store.py` | reads and writes the JSON files |
 | `garagedesk/clock.py` | the time in the shop's time zone |
 | `garagedesk/logs.py` | log setup and timed spans |
@@ -87,6 +94,6 @@ log already times each call).
 | `docs/proposal/` | technical proposal (frontend and data part) and team handoff notes |
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
 | `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
-| `tests/` | 54 offline tests: scheduling, tools, booking record, documents, document search, photos, admin, admin page, notifications, clock, logging, settings |
+| `tests/` | 77 offline tests: scheduling, tools, booking record, phone, documents, document search, photos, admin, admin page, notifications, API errors and AI notice, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.
