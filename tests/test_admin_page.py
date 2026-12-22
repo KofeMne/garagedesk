@@ -97,3 +97,9 @@ def test_the_green_message_goes_away_after_a_few_seconds(page):
     page.run()
     assert not page.success
     assert "added_message" not in page.session_state
+
+
+def test_the_statistics_tab_shows_its_numbers_and_charts(page):
+    labels = [m.label for m in page.metric]
+    assert "Booked, next 5 days" in labels and "No-shows, 90 days" in labels
+    assert any(h.value == "Workload, next 14 working days" for h in page.subheader)

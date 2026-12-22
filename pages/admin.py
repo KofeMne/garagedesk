@@ -4,11 +4,13 @@ A test version: one shared password from .env (ADMIN_PASSWORD). The page only
 shows what garagedesk/admin.py returns and passes the clicks to it.
 """
 import time as clock_time
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
+import altair as alt
+import pandas as pd
 import streamlit as st
 
-from garagedesk import admin, cars, clock, store
+from garagedesk import admin, cars, clock, stats, store
 
 BADGE = {"urgent": ":red-badge[urgent]", "soon": ":orange-badge[soon]", "routine": ":gray-badge[routine]"}
 STATUS = {"pending": ":blue-badge[pending]", "confirmed": ":green-badge[confirmed]", "done": ":gray-badge[done]",
@@ -159,8 +161,8 @@ added_message()
 if st.button("Add booking", icon=":material/add:", type="primary"):
     add_booking_dialog()
 
-new_tab, upcoming_tab, history_tab, all_tab = st.tabs(
-    [f"New requests ({counts['pending']})", "Upcoming", "History", "All bookings"])
+new_tab, upcoming_tab, history_tab, all_tab, stats_tab = st.tabs(
+    [f"New requests ({counts['pending']})", "Upcoming", "History", "All bookings", "Statistics"])
 
 with new_tab:
     for booking in admin.requests() or []:
@@ -201,3 +203,81 @@ with all_tab:
     columns = ("reference", "status", "urgency", "start", "service", "customer_name", "phone", "car", "plate", "mechanic", "lift")
     rows = [{k: b.get(k) for k in columns} for b in sorted(store.load_bookings(), key=lambda b: b["start"])]
     st.dataframe(rows, hide_index=True, width="stretch")
+
+
+# --- statistics ----------------------------------------------------------------
+
+AMBER, MUTED = "#F5A524", "#8C8A86"   # the theme's accent (9:1 on the background); muted text for reference lines
+BUSY = 80                              # % of the mechanics' time: above it, an urgent job is hard to fit in
+
+
+def bars(data, x, y, x_title, y_title, tooltip, horizontal=False, y_max=None):
+    """One series of bars in the accent colour: rounded ends, a recessive grid, a tooltip on each bar.
+    Horizontal charts get 30 px a row and room for long names; every day label is shown."""
+    value = alt.X if horizontal else alt.Y
+    label = alt.Y if horizontal else alt.X
+    scale = alt.Scale(domain=[0, y_max]) if y_max else alt.Undefined
+    axis = (alt.Axis(labelLimit=220, labelPadding=8, ticks=False, domain=False) if horizontal
+            else alt.Axis(labelAngle=0, labelOverlap=False, ticks=False))
+    chart = (alt.Chart(data).mark_bar(color=AMBER, cornerRadiusEnd=4, size=16 if horizontal else alt.Undefined)
+             .encode(label(f"{x}:N", title=x_title, sort=None, axis=axis),
+                     value(f"{y}:Q", title=y_title, scale=scale), tooltip=tooltip))
+    return chart.properties(height=30 * len(data) + 40) if horizontal else chart
+
+
+with stats_tab:
+    shop, bookings, today = store.load_shop(), store.load_bookings(), clock.today()
+    days = stats.day_load(shop, bookings, today, days=14)
+    week = days[:5]
+    busiest = max(days, key=lambda d: d["load"]) if days else None
+    shows = stats.no_shows(bookings, today - timedelta(days=90), today)
+
+    a, b, c, d = st.columns(4)
+    a.metric("Booked, next 5 days", f"{round(sum(x['load'] for x in week) / len(week)) if week else 0}%",
+             help="Share of the mechanics' working time already booked in the next 5 working days "
+                  "(pending and confirmed).", border=True)
+    has_busy = bool(busiest and busiest["load"])
+    b.metric("Busiest day", f"{busiest['day'].day} {busiest['day']:%b}" if has_busy else "–",
+             f"{busiest['day']:%A} · {busiest['load']}% booked" if has_busy else None,
+             delta_color="off", delta_arrow="off", help="The fullest of the next 14 working days.", border=True)
+    c.metric("No-shows, 90 days", f"{shows['rate']}%" if shows["rate"] is not None else "–",
+             f"{shows['missed']} of {shows['done'] + shows['missed']} visits" if shows["rate"] is not None else None,
+             delta_color="off", delta_arrow="off", help="Visits marked Did not come, of those due in the last 90 days.",
+             border=True)
+    d.metric("Revenue, 30 days", f"{stats.revenue(bookings, today - timedelta(days=30), today + timedelta(days=1))} EUR",
+             help="Jobs marked done, at the price quoted when booked.", border=True)
+
+    st.subheader("Workload, next 14 working days")
+    st.caption(f"Share of the mechanics' time booked each day. Above {BUSY}% (the dashed line) an urgent job "
+               "is hard to fit in. Holidays and weekends are left out.")
+    load = pd.DataFrame([{**x, "label": f"{x['day']:%a} {x['day'].day}", "date": f"{x['day']:%A %d %B}"}
+                         for x in days])
+    if not load.empty:
+        chart = bars(load, "label", "load", None, "Booked (%)", y_max=100, tooltip=[
+            alt.Tooltip("date:N", title="Day"), alt.Tooltip("load:Q", title="Mechanics booked (%)"),
+            alt.Tooltip("lift_load:Q", title="Lifts booked (%)"), alt.Tooltip("jobs:Q", title="Jobs"),
+            alt.Tooltip("booked_hours:Q", title="Booked hours")])
+        line = alt.Chart(pd.DataFrame({"y": [BUSY]})).mark_rule(color=MUTED, strokeDash=[4, 4]).encode(y="y:Q")
+        st.altair_chart(chart + line, width="stretch")
+        with st.expander("As a table", icon=":material/table:"):
+            st.dataframe(load[["date", "jobs", "booked_hours", "load", "lift_load"]].rename(columns={
+                "date": "Day", "jobs": "Jobs", "booked_hours": "Booked hours", "load": "Mechanics booked (%)",
+                "lift_load": "Lifts booked (%)"}), hide_index=True, width="stretch")
+
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Mechanics, next 7 days")
+        st.caption("Booked hours each. A long bar next to a short one: move a job to balance the week.")
+        hours = pd.DataFrame(stats.mechanic_hours(shop, bookings, today).items(), columns=["Mechanic", "Hours"])
+        st.altair_chart(bars(hours, "Mechanic", "Hours", None, "Booked hours", horizontal=True,
+                             tooltip=["Mechanic", "Hours"]), width="stretch")
+    with right:
+        st.subheader("Services booked")
+        st.caption("Last 90 days and upcoming, cancelled ones left out: which parts to keep in stock.")
+        mix = pd.DataFrame(stats.service_counts(bookings, today - timedelta(days=90)), columns=["Service", "Bookings"])
+        if mix.empty:
+            st.info("No bookings yet.")
+        else:
+            st.altair_chart(bars(mix, "Service", "Bookings", None, "Bookings", horizontal=True,
+                                 tooltip=["Service", "Bookings"]), width="stretch")
+

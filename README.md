@@ -57,6 +57,8 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
   urgent first, Confirm / Refuse, upcoming jobs with Done / Did not come / Cancel,
   a booking taken by phone (the + Add booking button opens a form; only free times are offered, the same checks as the
   chat, confirmed at once),
+  a Statistics tab (how full the next 14 working days are, hours per mechanic, services booked,
+  no-shows, revenue: `garagedesk/stats.py`),
   the history by number plate or by phone (all of one customer's cars together), and every booking in a table.
 - Questions about the shop (hours, payment, warranty, cancelling) are answered
   from `shop_docs/`: the agent calls `search_shop_docs`, which finds the best
@@ -95,6 +97,7 @@ log already times each call).
 | `garagedesk/scheduling.py` | when a job can start |
 | `garagedesk/photos.py` | reads a dashboard photo and checks the reading |
 | `garagedesk/admin.py` | what the admin sees and the allowed status changes |
+| `garagedesk/stats.py` | the admin's statistics: workload per day and mechanic, services, no-shows, revenue |
 | `garagedesk/notify.py` | tells the chat when the workshop answers a booking |
 | `garagedesk/cars.py` | car makes and models, and the check on the car a customer gives |
 | `garagedesk/errors.py` | what the chat says when a Gemini call fails |
