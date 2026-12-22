@@ -87,10 +87,10 @@ reach the customer; the phone is required because, with the reference, it proves
 booking is the customer's own; the plate is optional. All names, phones and plates
 in this repository are invented.
 
-**Retention.** In a real workshop a booking is deleted 12 months after the visit
-(team decision). The demo app deletes every booking when the course ends.
-Open point: the warranty on parts is 2 years (`shop_docs/warranty.md`), longer than
-12 months, so a claim in the second year would find no booking.
+**Retention.** In a real workshop a booking is deleted 24 months after the visit:
+as long as the longest warranty, 2 years on parts (`shop_docs/warranty.md`), so a
+warranty claim always finds its booking. The demo app deletes every booking when
+the course ends.
 
 **What the customer is told.** Above the Confirm button of every booking the chat says
 what is stored, for how long, and asks not to enter real personal data:

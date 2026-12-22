@@ -25,7 +25,7 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
   "You are chatting with an AI assistant. A person at the workshop confirms every booking." (EU AI Act, Article 50)
 - Above Confirm, every booking card says what is stored and that it is deleted when the course ends,
   and asks not to enter real personal data (the free Gemini tier may use prompts). A real workshop
-  would keep bookings 12 months after the visit (`docs/DATA.md`).
+  would keep bookings 24 months after the visit, as long as the parts warranty (`docs/DATA.md`).
 - Chat in Streamlit, with the conversation chained through the Interactions API.
 - Agent loop with tools, stopped after `MAX_ROUNDS` rounds (config.py).
 - Tools: `get_service_price`, `check_availability`, `find_booking` (read only), `book_slot`, `cancel_booking`.
