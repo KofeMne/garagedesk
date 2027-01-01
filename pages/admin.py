@@ -193,9 +193,9 @@ with history_tab:
             if not visits:
                 st.info("No bookings with this phone. Type at least 9 digits.")
             else:
-                cars = sorted({b["car"] + (f" · {b['plate']}" if b.get("plate") else "") for b in visits})
+                their_cars = sorted({b["car"] + (f" · {b['plate']}" if b.get("plate") else "") for b in visits})
                 st.markdown(f"**{visits[-1]['customer_name']}** · {len(visits)} visit(s) · "
-                            f"{len(cars)} car(s): {', '.join(cars)}")
+                            f"{len(their_cars)} car(s): {', '.join(their_cars)}")
                 for booking in visits:
                     card(booking, actions=False)
 

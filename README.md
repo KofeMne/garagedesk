@@ -17,7 +17,7 @@ uv sync
 cp .env.example .env      # then paste your GOOGLE_API_KEY, and set ADMIN_PASSWORD
 cp data/demo_bookings.json data/bookings.json   # optional: start with example bookings
 uv run streamlit run app.py
-uv run pytest             # 144 offline tests: no key needed
+uv run pytest             # 155 offline tests: no key needed
 uv run python scripts/eval_doc_search.py   # how well document search finds the right section
 ```
 
@@ -150,6 +150,6 @@ From the plan in the technical proposal:
 | `.github/workflows/tests.yml` | runs the tests on GitHub on every push |
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
 | `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
-| `tests/` | 144 offline tests: scheduling, tools, booking record, phone, cars, chat, admin page, statistics, documents, document search, photos, notifications, errors, clock, logging, settings |
+| `tests/` | 155 offline tests: scheduling, tools, booking record, phone, cars, chat, admin page, statistics, documents, document search, photos, notifications, errors, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.

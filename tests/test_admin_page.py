@@ -55,6 +55,18 @@ def test_history_by_phone_on_the_page(page):
     assert "Ana Demo" in summary and "3 visit(s)" in summary and "1 car(s)" in summary
 
 
+def test_add_booking_works_after_a_search_by_phone(page):
+    """The history tab once reused the name `cars`, which broke the dialog's list of makes."""
+    page.radio[0].set_value("Phone").run()
+    [phone] = [t for t in page.text_input if t.label == "Customer's phone"]
+    phone.set_value("900 000 001").run()
+    [plus] = [b for b in page.button if b.label == "Add booking" and b.key != "nb_add"]
+    plus.click().run()
+    page.selectbox(key="nb_make").set_value("Renault").run()    # reruns only the dialog
+    assert not page.exception
+    assert "Clio" in page.selectbox(key="nb_model").options
+
+
 def test_all_bookings_shows_the_phone(page):
     table = page.dataframe[0].value
     assert "phone" in table.columns
