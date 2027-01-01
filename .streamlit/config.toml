@@ -1,0 +1,44 @@
+# GarageDesk's look: one dark "garage" theme, graphite with an amber accent.
+# Secrets never go here: they live in .env or in .streamlit/secrets.toml (ignored by git).
+
+[server]
+enableStaticServing = true   # serves static/ (the font files) at app/static/
+
+[theme]
+base = "dark"
+primaryColor = "#F5A524"              # amber: buttons, links, the selected tab
+backgroundColor = "#131518"
+secondaryBackgroundColor = "#1D2025"  # inputs, cards, chat bubbles
+textColor = "#ECE9E4"
+borderColor = "#2C3036"
+linkColor = "#F5B84A"
+baseRadius = "0.6rem"
+buttonRadius = "0.6rem"
+showWidgetBorder = true
+font = "Inter, sans-serif"
+headingFontWeights = [700, 650, 600]
+dataframeHeaderBackgroundColor = "#1D2025"
+# the basic palette, tuned to the amber: status badges and messages on the admin page
+blueColor = "#8FB8DE"
+greenColor = "#7ACB9A"
+orangeColor = "#F5A524"
+redColor = "#EF8A80"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-400.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-600.woff2"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-700.woff2"
+weight = 700
+
+[theme.sidebar]
+backgroundColor = "#0F1114"
+secondaryBackgroundColor = "#1A1D21"

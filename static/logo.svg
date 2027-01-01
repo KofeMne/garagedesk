@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="48" viewBox="0 0 220 48">
+  <rect x="2" y="4" width="40" height="40" rx="10" fill="#F5A524"/>
+  <path d="M29.5 13.2a7 7 0 0 0-8.9 8.9l-8.3 8.3a2.4 2.4 0 0 0 3.4 3.4l8.3-8.3a7 7 0 0 0 8.9-8.9l-4 4-3.4-.9-.9-3.4z"
+        fill="#131518"/>
+  <text x="54" y="32" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="700"
+        fill="#ECE9E4">Garage<tspan fill="#F5A524">Desk</tspan></text>
+</svg>

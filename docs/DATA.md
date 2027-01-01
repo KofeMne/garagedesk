@@ -5,7 +5,8 @@ GarageDesk keeps two kinds of data: the **shop** (fixed, written by us) and the
 
 | File | What it holds | In git? |
 |---|---|---|
-| `data/shop.json` | services with price, duration and whether they need a lift; mechanics; lifts; opening hours | yes |
+| `data/shop.json` | services with price, duration and whether they need a lift; mechanics; lifts; opening hours; holidays (`closed_days`: `"MM-DD"` every year, `"YYYY-MM-DD"` once, for the ones that move with Easter) | yes |
+| `data/cars.json` | the car makes the workshop works on, their common models, short names (VW, Mercedes) | yes |
 | `data/bookings.json` | every booking the app made | no (`.gitignore`) |
 | `data/demo_bookings.json` | three example bookings for one car, for the demo and the tests | yes |
 | `shop_docs/*.md` | price list, FAQ, warranty, cancellation rules (see below) | yes |
@@ -28,12 +29,12 @@ history is every booking with its plate**, oldest first.
 
 | Field | Example | Who fills it | Why we need it |
 |---|---|---|---|
-| `reference` | `GD-0003` | store | the customer quotes it to check or cancel |
+| `reference` | `GD-0003` | store | the customer quotes it, with the phone, to check or cancel |
 | `status` | `pending` | store, then admin | see below |
 | `created_at` | `2026-12-03T17:20` | store | the admin sees the newest requests first |
 | `customer_name` | `Ana Demo` | Gemini, from the chat | who is coming |
-| `phone` | `+351 900 000 001` | Gemini, optional | the admin can call if the slot changes |
-| `car` | `Dacia Sandero` | Gemini | the mechanic prepares the right parts |
+| `phone` | `+351900000001` | Gemini, required; code checks it (9 to 15 digits) and stores it as digits with the `+` (`schemas.phone_key`) | with the reference, the customer looks up or cancels a booking; the admin can call if the slot changes |
+| `car` | `Dacia Sandero` | Gemini, or the admin from a list; code checks the make is one we know (`data/cars.json`) and a model is given, and writes it in one form (`vw golf` → `Volkswagen Golf`) | the mechanic prepares the right parts |
 | `plate` | `00-GD-01` | Gemini, optional | links the visit to the car's history |
 | `problem` | "The brakes squeak when I stop" | Gemini, the customer's words | the mechanic reads what the customer actually said |
 | `urgency` | `soon` | Gemini: `routine` / `soon` / `urgent` | the admin handles safety problems first |
@@ -51,6 +52,9 @@ customer presses Confirm ──> pending ──admin confirms──> confirmed �
                                │                            │
                                └──────────> cancelled <─────┘   (customer or admin)
 ```
+
+A booking the admin enters on the admin page (+ Add booking, e.g. after a phone call)
+starts as `confirmed`: the admin took it, so there is nothing to confirm.
 
 A `confirmed` booking whose customer did not come becomes `missed`
 (`shop_docs/cancellation.md`). Every status except `cancelled` holds a mechanic
@@ -81,8 +85,19 @@ cancelling). They live in `shop_docs/`, in git, because the app only reads them.
 
 ## Personal data (GDPR)
 
-A booking holds a name, an optional phone and an optional plate, which is
+A booking holds a name, a phone and an optional plate, which is
 personal data in the EU. We ask only for what the shop needs to do the job and
-reach the customer; phone and plate are optional. All names, phones and plates
-in this repository are invented. Retention: to be decided by the team
-(proposal: bookings deleted 12 months after the visit).
+reach the customer; the phone is required because, with the reference, it proves a
+booking is the customer's own; the plate is optional. All names, phones and plates
+in this repository are invented.
+
+**Retention.** In a real workshop a booking is deleted 24 months after the visit:
+as long as the longest warranty, 2 years on parts (`shop_docs/warranty.md`), so a
+warranty claim always finds its booking. The demo app deletes every booking when
+the course ends.
+
+**What the customer is told.** Above the Confirm button of every booking the chat says
+what is stored, for how long, and asks not to enter real personal data:
+the demo runs on the free Gemini tier, where Google may use what is sent to it.
+A real launch would need a paid tier, a data processing agreement with Google,
+a privacy notice and deletion on request.

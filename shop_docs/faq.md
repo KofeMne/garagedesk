@@ -7,6 +7,9 @@
 **When are you open?**
 Monday to Friday, 08:30 to 18:00. We are closed for lunch from 12:30 to 13:30, and on weekends and public holidays.
 
+**Which holidays are you closed?**
+The Portuguese public holidays and Lisbon's own: New Year's Day (1 January), Good Friday, Freedom Day (25 April), Labour Day (1 May), Corpus Christi, Portugal Day (10 June), Saint Anthony (Lisbon) (13 June), Assumption Day (15 August), Republic Day (5 October), All Saints' Day (1 November), Restoration of Independence (1 December), Immaculate Conception (8 December) and Christmas Day (25 December). On 24 and 31 December we are open as usual.
+
 **Where are you?**
 Rua do Exemplo 1, Lisboa (a made-up address). There are four parking spaces for customers in front of the workshop.
 

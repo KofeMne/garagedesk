@@ -29,13 +29,14 @@ def save_bookings(bookings):
     config.BOOKINGS_FILE.write_text(json.dumps(bookings, indent=2), encoding="utf-8")
 
 
-def add_booking(fields):
-    """Store a new booking as pending and give it a reference like GD-0007.
+def add_booking(fields, status="pending"):
+    """Store a new booking and give it a reference like GD-0007. From the chat it is pending until the
+    admin confirms it; one the admin enters (a phone call) is confirmed at once.
 
     The fields are checked against the Booking record (schemas.py); unknown keys are dropped."""
     bookings = load_bookings()
     booking = Booking.model_validate({**fields, "reference": f"GD-{len(bookings) + 1:04d}",
-                                      "status": "pending", "created_at": clock.now()})
+                                      "status": status, "created_at": clock.now()})
     record = booking.model_dump(mode="json")
     for key in ("created_at", "start", "end"):  # "2026-12-09T09:00", as everywhere else
         record[key] = getattr(booking, key).isoformat(timespec="minutes")
