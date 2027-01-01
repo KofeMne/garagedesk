@@ -42,7 +42,7 @@ history is every booking with its plate**, oldest first.
 | `price_eur` | `120.0` | code, from `shop.json` | the price stays as quoted if the price list changes |
 | `start`, `end` | `2026-12-09T09:00` | code (`scheduling.py`) | the slot |
 | `mechanic`, `lift` | `Mechanic 1`, `Lift 1` | code (`scheduling.py`) | the resources it holds; `lift` is `null` when not needed |
-| `admin_summary` | "Dacia Sandero, squeaking brakes, soon." | Gemini, right after Confirm, from the car, service, problem and urgency only (`garagedesk/summary.py`); empty if the call fails | one line for the admin page |
+| `admin_summary` | "Dacia Sandero, squeaking brakes, soon." | Gemini, just after the customer sees the reference, from the car, service, problem and urgency only (`garagedesk/summary.py`); empty if the call fails | one line for the admin page |
 | `admin_note` | "Pads replaced, discs OK." | admin, after the visit | the history the next visit reads |
 
 ### Status

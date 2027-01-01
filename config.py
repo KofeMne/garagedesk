@@ -39,6 +39,8 @@ MODEL = setting("MODEL", "gemini-3.5-flash-lite")
 # retries, so the customer is asked to wait instead (garagedesk/errors.py).
 API_ATTEMPTS = 4
 RETRY_STATUSES = [500, 502, 503, 504]
+# Seconds to wait for one answer from Gemini before it counts as failed.
+API_TIMEOUT = 30
 
 # The shop's time zone. The server running the app may be in another one (Streamlit Cloud runs in UTC),
 # so "today" and the free times always come from this zone, never from the server clock.

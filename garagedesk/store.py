@@ -5,10 +5,16 @@ functions below, so this file is the only one that changes when we move to a
 database.
 """
 import json
+import threading
 
 import config
 from garagedesk import clock
 from garagedesk.schemas import Booking
+
+# Streamlit runs each customer in a thread. Whoever holds the lock is the only one reading or writing the
+# bookings, so two customers cannot take the same slot or reference. An RLock may be taken again by the
+# thread that has it: bookings.confirm() holds it while it calls the functions below.
+LOCK = threading.RLock()
 
 
 def load_shop():
@@ -20,13 +26,15 @@ def find_service(service_id):
 
 
 def load_bookings():
-    if not config.BOOKINGS_FILE.exists():
-        return []
-    return json.loads(config.BOOKINGS_FILE.read_text(encoding="utf-8"))
+    with LOCK:
+        if not config.BOOKINGS_FILE.exists():
+            return []
+        return json.loads(config.BOOKINGS_FILE.read_text(encoding="utf-8"))
 
 
 def save_bookings(bookings):
-    config.BOOKINGS_FILE.write_text(json.dumps(bookings, indent=2), encoding="utf-8")
+    with LOCK:
+        config.BOOKINGS_FILE.write_text(json.dumps(bookings, indent=2), encoding="utf-8")
 
 
 def add_booking(fields, status="pending"):
@@ -34,13 +42,14 @@ def add_booking(fields, status="pending"):
     admin confirms it; one the admin enters (a phone call) is confirmed at once.
 
     The fields are checked against the Booking record (schemas.py); unknown keys are dropped."""
-    bookings = load_bookings()
-    booking = Booking.model_validate({**fields, "reference": f"GD-{len(bookings) + 1:04d}",
-                                      "status": status, "created_at": clock.now()})
-    record = booking.model_dump(mode="json")
-    for key in ("created_at", "start", "end"):  # "2026-12-09T09:00", as everywhere else
-        record[key] = getattr(booking, key).isoformat(timespec="minutes")
-    save_bookings(bookings + [record])
+    with LOCK:
+        bookings = load_bookings()
+        booking = Booking.model_validate({**fields, "reference": f"GD-{len(bookings) + 1:04d}",
+                                          "status": status, "created_at": clock.now()})
+        record = booking.model_dump(mode="json")
+        for key in ("created_at", "start", "end"):  # "2026-12-09T09:00", as everywhere else
+            record[key] = getattr(booking, key).isoformat(timespec="minutes")
+        save_bookings(bookings + [record])
     return record
 
 
@@ -50,12 +59,13 @@ def find_booking(reference):
 
 def update_booking(reference, **fields):
     """Change some fields of one booking. Returns the changed booking, or None if there is none."""
-    bookings = load_bookings()
-    for b in bookings:
-        if b["reference"] == reference.strip().upper():
-            b.update(fields)
-            save_bookings(bookings)
-            return b
+    with LOCK:
+        bookings = load_bookings()
+        for b in bookings:
+            if b["reference"] == reference.strip().upper():
+                b.update(fields)
+                save_bookings(bookings)
+                return b
     return None
 
 

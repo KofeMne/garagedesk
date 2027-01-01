@@ -1,7 +1,7 @@
 """What the customer reads when a call to Gemini fails, instead of the raw exception.
 
-The course handbook (ch. 2): 429 means too many requests, wait; 5xx means the service has a
-problem, try again later; 404 means the conversation it was chained on is gone, start a new one.
+The course handbook (ch. 2; the labs show it in Week 3, Session 1, section 1): 429 means too many
+requests, wait; 5xx means the service has a problem, try again later; 404 means the conversation it was chained on is gone, start a new one.
 Retrying a 5xx is llm.py's job; this file only decides what the chat says when it still fails.
 """
 from garagedesk.logs import fields, log

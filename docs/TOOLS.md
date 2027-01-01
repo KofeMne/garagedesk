@@ -27,9 +27,11 @@ Gemini gets is made from the argument model, so the schema and the check are alw
 - **Retries.** A request to Gemini that fails with 500, 502, 503 or 504 is sent again, up to
   `API_ATTEMPTS` times in all (`config.py`, `garagedesk/llm.py`). That is safe because a model call writes
   nothing. Saving a booking is never retried. The tools read local data and have nothing to retry.
+- **One card at a time.** If one answer prepares two things, for example a new booking and the cancellation
+  of the old one, only the first gets a card. The second call returns an error that says to confirm the first.
 - **Limit.** The agent stops after `MAX_ROUNDS` (6) rounds of tool calls for one message.
-- **Logging.** Each call is one log line with its name, time and outcome, without the arguments, because
-  they can hold personal data.
+- **Logging.** Each call is logged with its name, time and outcome. Wrong arguments add the name of the
+  field. The arguments and the error text are not logged, because they can hold personal data.
 
 ## get_service_price
 
@@ -74,7 +76,7 @@ Checks a booking and prepares the card the customer confirms. **It does not book
 |---|---|---|---|
 | `service` | string | yes | service id |
 | `start` | date and time, `YYYY-MM-DDTHH:MM` | yes | a start time from `check_availability` |
-| `customer_name` | string | yes | |
+| `customer_name` | string | yes | not empty |
 | `car` | string | yes | make and model; the make must be one in `data/cars.json`, and it is stored in one form (`vw golf` becomes `Volkswagen Golf`) |
 | `phone` | string | yes | as the customer wrote it, 9 to 15 digits; `not given` if they have not, which the check refuses |
 | `plate` | string | no | number plate |
@@ -87,14 +89,17 @@ yet.
 
 **Fails**
 - unknown service: as above;
-- the time is not free: the agent calls `check_availability` and offers one of its times;
-- no phone, or not a phone number: the agent asks the customer for it;
+- we would not offer the time (it is taken, already past, outside the opening hours, over lunch, or not on
+  the half hour): the agent calls `check_availability` and offers one of its times;
+- no name, no phone, or not a phone number: the agent asks the customer for it;
 - an unknown make, or a make without a model: the error says what to ask and offers models or similar makes.
 
-**After Confirm**, `bookings.confirm()` checks the time again. If it was taken meanwhile, nothing is saved
-and the customer is asked for another time. Otherwise the booking is saved as `pending`, with the mechanic
-and lift free at that moment, and Gemini writes one line about it for the admin
-(`garagedesk/summary.py`). If that line fails, the booking stays without it.
+**After Confirm**, `bookings.confirm()` checks the time again. If it was taken or has passed
+meanwhile, nothing is saved and the customer is asked for another time. Otherwise the booking is saved as
+`pending`, with the mechanic and lift free at that moment, and the customer sees the reference. The check
+and the save happen under one lock (`store.LOCK`), so two customers cannot take the same slot. Then Gemini
+writes one line about the booking for the admin (`bookings.add_summary()`). If that fails, the booking
+stays without it.
 
 ## find_booking
 
@@ -105,7 +110,8 @@ Shows one booking. Reads only.
 | `reference` | string | yes | like `GD-0001`, in any case |
 | `phone` | string | yes | the phone the booking was made with; spaces and the country code may differ |
 
-**Returns** `{"booking": {...}}`, the record described in `docs/DATA.md`.
+**Returns** `{"booking": {...}}`, the record described in `docs/DATA.md`, without `admin_note` and
+`admin_summary`: the workshop writes those for itself.
 
 **Fails** when the reference and the phone do not belong together. A wrong reference and a wrong phone get
 the same answer, so a stranger who guesses `GD-0001` does not learn that it exists. The agent asks the
@@ -142,6 +148,6 @@ agent to say it is not sure and suggest calling the workshop.
 
 ## How we check them
 
-- `tests/test_tools.py`, `tests/test_bookings.py` and others check each rule above, offline.
+- `tests/test_tools.py`, `tests/test_agent.py`, `tests/test_bookings.py` and others check each rule above, offline.
 - `scripts/eval_agent.py` checks that the real model picks the right tools in whole conversations, and that
   tricks do not get around them. The latest results are in `eval/agent_results.md`.

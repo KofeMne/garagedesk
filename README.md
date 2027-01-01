@@ -17,7 +17,7 @@ uv sync
 cp .env.example .env      # then paste your GOOGLE_API_KEY, and set ADMIN_PASSWORD
 cp data/demo_bookings.json data/bookings.json   # optional: start with example bookings
 uv run streamlit run app.py
-uv run pytest             # 172 offline tests: no key needed
+uv run pytest             # 193 offline tests: no key needed
 uv run python scripts/eval_doc_search.py   # how well document search finds the right section
 uv run python scripts/eval_agent.py        # 27 scripted conversations with the real model: needs the key, uses its quota
 ```
@@ -44,7 +44,8 @@ uv run python scripts/eval_agent.py        # 27 scripted conversations with the 
   in it, and says so in the conversation. No SMS or e-mail.
 - A Gemini call that fails with a 5xx is sent again, up to `API_ATTEMPTS` times in all. When it still
   fails, the chat says what to do instead of showing the raw error: 429 wait a minute, 5xx try again,
-  404 start a new conversation (`garagedesk/errors.py`).
+  404 start a new conversation (`garagedesk/errors.py`). A call without an answer fails after
+  `API_TIMEOUT` seconds.
 - The assistant only helps with the workshop: it refuses other topics, and does not reveal its
   instructions (`garagedesk/prompts.py`). `eval/agent_results.md` shows how well that holds.
 
@@ -55,12 +56,14 @@ uv run python scripts/eval_agent.py        # 27 scripted conversations with the 
   code checks and decides.
 - `check_availability` gives the five next days with free times, from the day the customer wants
   (or today).
+- Only a time the app would offer can be booked: not a past one, and only on the half hour.
 - Scheduling (`garagedesk/scheduling.py`): opening hours and open days; closed on Portuguese and
   Lisbon public holidays (`closed_days` in `data/shop.json`, listed in the FAQ too); no job over
   lunch; one mechanic and, if the service needs one, one lift free for the whole job. Of those free,
   the job goes to the one with the fewest booked hours that day, so the work is shared out.
 - The slot is checked again when the customer presses Confirm, and the mechanic and lift free at that
-  moment are booked, so nobody is booked twice. This happens in `garagedesk/bookings.py`, not in the page.
+  moment are booked. The check and the save happen under one lock, so two customers who click together do
+  not get the same slot. This happens in `garagedesk/bookings.py`, not in the page.
 - A phone number is required and checked (9 to 15 digits). `find_booking` and `cancel_booking` need
   the reference **and** that phone: references are easy to guess, so a reference alone shows no one's
   data, and a wrong reference and a wrong phone get the same answer. Only a pending or confirmed
@@ -122,7 +125,7 @@ From the plan in the technical proposal:
 | `pages/chat.py` | the customer's chat, photo upload, the Confirm card, the free-days table |
 | `pages/admin.py` | the workshop's admin page: requests, jobs, Add booking, history, statistics |
 | `config.py` | model, key, admin password, time zone, log level, file paths, round limit; `setting()` reads `.env` or Streamlit secrets |
-| `garagedesk/agent.py` | the loop: message, tool calls, answer |
+| `garagedesk/agent.py` | one customer message: reads the photo if there is one, then the loop of tool calls and the answer |
 | `garagedesk/llm.py` | the only file that talks to Gemini |
 | `garagedesk/tools.py` | tool registry and `run_tool()` |
 | `garagedesk/bookings.py` | what the customer's Confirm click does: checks again, then saves or cancels |
@@ -157,6 +160,6 @@ From the plan in the technical proposal:
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
 | `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
 | `scripts/eval_agent.py` | evaluates the agent in the conversations of `eval/conversations.json` |
-| `tests/` | 172 offline tests: scheduling, tools, booking record, phone, cars, Confirm click, chat, admin page, statistics, documents, document search, photos, notifications, errors, retries, clock, logging, settings |
+| `tests/` | 193 offline tests: scheduling, tools, agent loop, booking record, phone, cars, Confirm click, chat, admin page, statistics, documents, document search, photos, notifications, errors, retries, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.

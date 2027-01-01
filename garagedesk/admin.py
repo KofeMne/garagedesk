@@ -97,13 +97,14 @@ def add_booking(**fields):
     service = store.find_service(args.service)
     if service is None:
         return None, f"There is no service {args.service}."
-    resources = scheduling.pick_resources(store.load_shop(), args.start, service["minutes"],
-                                          service["needs_lift"], store.load_bookings())
-    if resources is None:
-        return None, f"{args.start:%a %d %b %H:%M} is no longer free for {service['name']}. Choose another time."
     end = args.start + timedelta(minutes=service["minutes"])
-    booking = store.add_booking({**args.model_dump(), "service_name": service["name"],
-                                 "price_eur": service["price_eur"], "end": end, **resources}, status="confirmed")
+    with store.LOCK:  # from the check to the save, nobody else can take the slot
+        resources = scheduling.resources_at(store.load_shop(), args.start, service["minutes"],
+                                            service["needs_lift"], store.load_bookings())
+        if resources is None:
+            return None, f"{args.start:%a %d %b %H:%M} is no longer free for {service['name']}. Choose another time."
+        booking = store.add_booking({**args.model_dump(), "service_name": service["name"],
+                                     "price_eur": service["price_eur"], "end": end, **resources}, status="confirmed")
     return booking, f"{booking['reference']} booked and confirmed: {service['name']}, {args.start:%a %d %b %H:%M}."
 
 
