@@ -17,8 +17,9 @@ uv sync
 cp .env.example .env      # then paste your GOOGLE_API_KEY, and set ADMIN_PASSWORD
 cp data/demo_bookings.json data/bookings.json   # optional: start with example bookings
 uv run streamlit run app.py
-uv run pytest             # 155 offline tests: no key needed
+uv run pytest             # 172 offline tests: no key needed
 uv run python scripts/eval_doc_search.py   # how well document search finds the right section
+uv run python scripts/eval_agent.py        # 27 scripted conversations with the real model: needs the key, uses its quota
 ```
 
 ## What works today
@@ -41,13 +42,17 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
   (`docs/DOC_QA.md`).
 - While the chat is open, it checks every 10 seconds whether the workshop has answered a booking made
   in it, and says so in the conversation. No SMS or e-mail.
-- When a Gemini call fails, the chat says what to do instead of showing the raw error: 429 wait a
-  minute, 5xx try again, 404 start a new conversation (`garagedesk/errors.py`).
+- A Gemini call that fails with a 5xx is sent again, up to `API_ATTEMPTS` times in all. When it still
+  fails, the chat says what to do instead of showing the raw error: 429 wait a minute, 5xx try again,
+  404 start a new conversation (`garagedesk/errors.py`).
+- The assistant only helps with the workshop: it refuses other topics, and does not reveal its
+  instructions (`garagedesk/prompts.py`). `eval/agent_results.md` shows how well that holds.
 
 ### Bookings and their rules
 
 - Tools: `get_service_price`, `check_availability`, `book_slot`, `find_booking`, `cancel_booking`,
-  `search_shop_docs` (`garagedesk/tools.py`). The model suggests; the code checks and decides.
+  `search_shop_docs` (`garagedesk/tools.py`, described in `docs/TOOLS.md`). The model suggests; the
+  code checks and decides.
 - `check_availability` gives the five next days with free times, from the day the customer wants
   (or today).
 - Scheduling (`garagedesk/scheduling.py`): opening hours and open days; closed on Portuguese and
@@ -55,7 +60,7 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
   lunch; one mechanic and, if the service needs one, one lift free for the whole job. Of those free,
   the job goes to the one with the fewest booked hours that day, so the work is shared out.
 - The slot is checked again when the customer presses Confirm, and the mechanic and lift free at that
-  moment are booked, so nobody is booked twice.
+  moment are booked, so nobody is booked twice. This happens in `garagedesk/bookings.py`, not in the page.
 - A phone number is required and checked (9 to 15 digits). `find_booking` and `cancel_booking` need
   the reference **and** that phone: references are easy to guess, so a reference alone shows no one's
   data, and a wrong reference and a wrong phone get the same answer. Only a pending or confirmed
@@ -71,7 +76,8 @@ uv run python scripts/eval_doc_search.py   # how well document search finds the 
 One shared password (`ADMIN_PASSWORD`). The page shows what `garagedesk/admin.py` returns and passes
 the clicks to it.
 
-- New requests, the most urgent first: Confirm or Refuse.
+- New requests, the most urgent first: Confirm or Refuse. Each request from the chat has a one-line
+  summary written by Gemini, which does not get the customer's name, phone or plate for it.
 - Upcoming jobs: Done, Did not come or Cancel, with a note after the visit.
 - **+ Add booking** opens a form for a booking taken by phone: only free times are offered, the make
   and model come from lists that filter as you type, the same checks as the chat run, and the
@@ -104,12 +110,9 @@ From the plan in the technical proposal:
 - A hosted database instead of the JSON file (on Streamlit Cloud the bookings file starts empty after
   each restart), with references from a counter.
 - Langfuse tracing (the log already times each call).
-- Retrying a call to Gemini on 500 or 503 before the chat shows its message.
-- A limit on messages per session, and keeping the assistant on the shop's topics.
-- The admin summary written by Gemini (the field and the admin card are ready for it).
-- The evaluation with scripted conversations and the sample photos; `docs/TOOLS.md` and
-  `docs/ARCHITECTURE.md`.
-- Saving a booking after Confirm still happens in the chat page, not the logic layer.
+- A limit on messages per session.
+- The evaluation with the sample photos.
+- `docs/ARCHITECTURE.md`.
 
 ## Files
 
@@ -122,6 +125,8 @@ From the plan in the technical proposal:
 | `garagedesk/agent.py` | the loop: message, tool calls, answer |
 | `garagedesk/llm.py` | the only file that talks to Gemini |
 | `garagedesk/tools.py` | tool registry and `run_tool()` |
+| `garagedesk/bookings.py` | what the customer's Confirm click does: checks again, then saves or cancels |
+| `garagedesk/summary.py` | the one-line summary of a new booking for the admin, written by Gemini |
 | `garagedesk/schemas.py` | tool arguments, the `Booking` record, the photo reading, the phone check (pydantic) |
 | `garagedesk/prompts.py` | system instructions: the agent's and the photo reader's |
 | `garagedesk/scheduling.py` | when a job can start, and which mechanic and lift it gets |
@@ -144,12 +149,14 @@ From the plan in the technical proposal:
 | `static/` | the logo and the Inter font files; `static/fonts/OFL.txt` is the font's licence |
 | `docs/DATA.md` | the booking record, statuses, documents, personal data |
 | `docs/DEPLOY.md` | how the app is deployed, secrets, limits |
+| `docs/TOOLS.md` | each tool: purpose, parameters, what it returns, how it fails |
 | `docs/DOC_QA.md` | how document questions work, and their evaluation |
 | `docs/HANDOFF.md` | what the latest branch changed, and what each of us needs to do |
-| `eval/` | document-search questions and the latest results |
+| `eval/` | document-search questions and scripted conversations, with the latest results of both |
 | `.github/workflows/tests.yml` | runs the tests on GitHub on every push |
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
 | `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
-| `tests/` | 155 offline tests: scheduling, tools, booking record, phone, cars, chat, admin page, statistics, documents, document search, photos, notifications, errors, clock, logging, settings |
+| `scripts/eval_agent.py` | evaluates the agent in the conversations of `eval/conversations.json` |
+| `tests/` | 172 offline tests: scheduling, tools, booking record, phone, cars, Confirm click, chat, admin page, statistics, documents, document search, photos, notifications, errors, retries, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.

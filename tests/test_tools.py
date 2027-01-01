@@ -6,7 +6,7 @@ import pytest
 
 import config
 from garagedesk import clock
-from garagedesk.tools import run_tool
+from garagedesk.tools import TOOLS, run_tool
 
 BOOKING = {"reference": "GD-0001", "status": "confirmed", "service": "oil_change",
            "start": "2030-01-07T09:00", "end": "2030-01-07T10:00",
@@ -104,3 +104,14 @@ def test_check_availability_on_a_holiday_says_why(tmp_path, monkeypatch, new_yea
     result = run_tool("check_availability", {"service": "oil_change", "day": "2030-12-25"})
     assert result["free_days"][0]["day"] == "2030-12-26"
     assert "closed for Christmas Day" in result["note"]
+
+
+def test_the_documentation_has_every_tool_and_parameter():
+    text = (config.ROOT / "docs" / "TOOLS.md").read_text(encoding="utf-8")
+    for name, (model, _, _) in TOOLS.items():
+        section = text.split(f"\n## {name}\n", 1)[1].split("\n## ", 1)[0]
+        if name == "cancel_booking":                      # "the same parameters as find_booking"
+            assert model.model_fields.keys() == TOOLS["find_booking"][0].model_fields.keys()
+            continue
+        for parameter in model.model_fields:
+            assert f"| `{parameter}` |" in section, f"{name}: {parameter}"
