@@ -34,6 +34,12 @@ API_KEY = setting("GOOGLE_API_KEY")
 # Same default as the course handbook; set MODEL in .env to try another one.
 MODEL = setting("MODEL", "gemini-3.5-flash-lite")
 
+# How many times one request to Gemini is sent before we give up, the first time included
+# (garagedesk/llm.py), and on which HTTP statuses. Not on 429: a limit per minute outlasts a few quick
+# retries, so the customer is asked to wait instead (garagedesk/errors.py).
+API_ATTEMPTS = 4
+RETRY_STATUSES = [500, 502, 503, 504]
+
 # The shop's time zone. The server running the app may be in another one (Streamlit Cloud runs in UTC),
 # so "today" and the free times always come from this zone, never from the server clock.
 TIMEZONE = setting("TIMEZONE", "Europe/Lisbon")

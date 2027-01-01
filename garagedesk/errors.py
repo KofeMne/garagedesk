@@ -2,10 +2,8 @@
 
 The course handbook (ch. 2): 429 means too many requests, wait; 5xx means the service has a
 problem, try again later; 404 means the conversation it was chained on is gone, start a new one.
-Retrying is llm.py's job (plan item 4); this file only decides what the chat says when it still fails.
+Retrying a 5xx is llm.py's job; this file only decides what the chat says when it still fails.
 """
-from google.genai import errors as genai_errors
-
 from garagedesk.logs import fields, log
 
 BUSY = "I'm getting too many requests right now. Please wait a minute and send your message again."
@@ -17,8 +15,11 @@ UNKNOWN = "Sorry, something went wrong on my side. Please send your message agai
 
 
 def status_code(error):
-    """The HTTP status of a Gemini error, or None for anything else (a network error, a bug)."""
-    return error.code if isinstance(error, genai_errors.APIError) else None
+    """The HTTP status of a Gemini error, or None for anything else (a network error, a bug).
+
+    The Interactions API has a class of its own for each error, and they share no public base class with
+    the rest of the SDK, so we read `status_code` instead of checking the class (handbook, ch. 2)."""
+    return getattr(error, "status_code", None)
 
 
 def user_message(error):
