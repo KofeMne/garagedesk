@@ -1,4 +1,5 @@
-"""A customer's dashboard photo: read it once, check the reading, and turn it into a note for the agent.
+"""A customer's photo (a warning light, or damage to the car): read it once, check the reading,
+and turn it into a note for the agent.
 
 The agent never gets the image itself. An image in the conversation is counted
 again on every later message (about 1,000 tokens each time), while the checked
@@ -13,7 +14,8 @@ from garagedesk.schemas import WarningLightReading
 
 # The file types we accept, by extension, and how the API names them.
 MIME_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}
-QUESTION = "Which warning light is lit on this dashboard, which service fits, and how urgent is it?"
+QUESTION = ("Which warning light is lit on this dashboard, which service fits, and how urgent is it? "
+            "If it is no dashboard: does the photo show damage to a car?")
 
 
 def mime_type(filename):
@@ -38,9 +40,9 @@ def read_warning_light(data, mime):
 
 
 def check(reading, shop):
-    """Our rules on the reading: only a service that exists, and nothing at all for a photo that is no dashboard."""
+    """Our rules on the reading: only a service that exists, and only the damage if the photo is no dashboard."""
     if not reading.is_dashboard:
-        return WarningLightReading(is_dashboard=False)
+        return WarningLightReading(is_dashboard=False, damage=reading.damage)
     if reading.service not in {s["id"] for s in shop["services"]}:
         reading = reading.model_copy(update={"service": None})
     return reading
@@ -49,7 +51,13 @@ def check(reading, shop):
 def note(reading):
     """The line the agent reads in front of the customer's message."""
     if not reading.is_dashboard:
-        return "The customer sent a photo, but it does not show a car's dashboard."
+        if reading.damage == "serious":
+            return "The customer sent a photo of a car with serious damage. It is not safe to drive."
+        if reading.damage == "minor":
+            return ("The customer sent a photo of a car with a scratch or a small dent. "
+                    "None of our services repairs that.")
+        return ("The customer sent a photo, but it does not show a car's dashboard or any damage to a car. "
+                "Ask what is wrong with the car.")
     if not reading.light:
         return "The customer sent a photo of their dashboard. No warning light is lit on it."
     text = f"The customer sent a photo of their dashboard: the {reading.color or ''} '{reading.light}' light is lit"

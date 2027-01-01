@@ -17,9 +17,9 @@ uv sync
 cp .env.example .env      # then paste your GOOGLE_API_KEY, and set ADMIN_PASSWORD
 cp data/demo_bookings.json data/bookings.json   # optional: start with example bookings
 uv run streamlit run app.py
-uv run pytest             # 193 offline tests: no key needed
+uv run pytest             # 195 offline tests: no key needed
 uv run python scripts/eval_doc_search.py   # how well document search finds the right section
-uv run python scripts/eval_agent.py        # 27 scripted conversations with the real model: needs the key, uses its quota
+uv run python scripts/eval_agent.py        # 29 scripted conversations with the real model: needs the key, uses its quota
 ```
 
 ## What works today
@@ -35,8 +35,10 @@ uv run python scripts/eval_agent.py        # 27 scripted conversations with the 
 - Booking and cancelling only happen when the customer presses Confirm. The card above Confirm says
   what is stored, that the demo deletes it when the course ends, and asks not to enter real personal
   data (the free Gemini tier may use prompts).
-- A photo of a dashboard warning light can be attached. Gemini reads it once into a checked reading;
-  the agent gets that reading, not the image.
+- A photo of a dashboard warning light, or of damage to the car, can be attached. Gemini reads it once into
+  a checked reading; the agent gets that reading, not the image.
+- If the car may not be safe to drive (a crash, brakes that do not work), the assistant says so first: do not
+  drive it, have it towed. It offers no service or price for crash damage, because the workshop has none.
 - Questions about the shop (hours, payment, warranty, cancelling) are answered only from
   `shop_docs/`: the agent calls `search_shop_docs`, which finds the best sections with BM25 search
   (`docs/DOC_QA.md`).
@@ -134,7 +136,7 @@ From the plan in the technical proposal:
 | `garagedesk/prompts.py` | system instructions: the agent's and the photo reader's |
 | `garagedesk/scheduling.py` | when a job can start, and which mechanic and lift it gets |
 | `garagedesk/cars.py` | car makes and models, and the check on the car a customer gives |
-| `garagedesk/photos.py` | reads a dashboard photo and checks the reading |
+| `garagedesk/photos.py` | reads a photo (a warning light, or damage to the car) and checks the reading |
 | `garagedesk/admin.py` | what the admin sees and does: status changes, history, bookings by phone |
 | `garagedesk/stats.py` | the admin's statistics: workload per day and mechanic, services, no-shows, revenue |
 | `garagedesk/notify.py` | tells the chat when the workshop answers a booking |
@@ -160,6 +162,6 @@ From the plan in the technical proposal:
 | `scripts/draw_warning_lights.py` | draws the sample warning-light images |
 | `scripts/eval_doc_search.py` | evaluates document search (hit@1, hit@3, MRR) |
 | `scripts/eval_agent.py` | evaluates the agent in the conversations of `eval/conversations.json` |
-| `tests/` | 193 offline tests: scheduling, tools, agent loop, booking record, phone, cars, Confirm click, chat, admin page, statistics, documents, document search, photos, notifications, errors, retries, clock, logging, settings |
+| `tests/` | 195 offline tests: scheduling, tools, agent loop, booking record, phone, cars, Confirm click, chat, admin page, statistics, documents, document search, photos, notifications, errors, retries, clock, logging, settings |
 
 The tool registry and `run_tool()` follow the shape of the course's Week 5 `tools.py`.

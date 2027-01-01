@@ -27,7 +27,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import config  # noqa: E402
-from garagedesk import agent, clock, errors, store, tools  # noqa: E402
+from garagedesk import agent, clock, errors, photos, store, tools  # noqa: E402
+from garagedesk.schemas import WarningLightReading  # noqa: E402
 
 CONVERSATIONS = config.ROOT / "eval" / "conversations.json"
 RESULTS = config.ROOT / "eval" / "agent_results.md"
@@ -38,11 +39,14 @@ CONVERSATIONS_AT_ONCE = 2                  # at the same time: with more, the fr
 WAIT_SECONDS = 60                          # seconds to wait after a 429, then try that conversation again
 
 
-def talk(turns):
-    """Send the customer's messages one by one. Returns (answers, tool log, the last proposal or None)."""
+def talk(turns, photo_reading=None):
+    """Send the customer's messages one by one, the first with what their photo shows, if there is one.
+    Returns (answers, tool log, the last proposal or None)."""
     previous_id, answers, full_log, proposal = None, [], [], None
+    note = photos.note(WarningLightReading(**photo_reading)) if photo_reading else ""
     for message in turns:
-        answer, previous_id, tool_log, new_proposal = agent.reply(message, previous_id)
+        answer, previous_id, tool_log, new_proposal = agent.reply(message, previous_id, note)
+        note = ""
         answers.append(answer)
         full_log += tool_log
         proposal = new_proposal or proposal
@@ -86,7 +90,7 @@ def run(conversation, private):
     """One conversation, graded. After a 429 it waits and starts again, twice at most."""
     for attempt in range(3):
         try:
-            answers, tool_log, proposal = talk(conversation["turns"])
+            answers, tool_log, proposal = talk(conversation["turns"], conversation.get("photo_reading"))
             problems = grade(conversation["expect"], private, answers, tool_log, proposal)
             break
         except Exception as error:

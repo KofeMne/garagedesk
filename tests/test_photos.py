@@ -45,6 +45,19 @@ def test_a_photo_that_is_no_dashboard_keeps_nothing(monkeypatch):
     assert "does not show a car's dashboard" in photos.note(reading)
 
 
+def test_a_photo_of_a_crashed_car_says_it_is_not_safe_to_drive(monkeypatch):
+    model_says(monkeypatch, {"is_dashboard": False, "damage": "serious", "service": "diagnostics"})
+    reading = photos.read_warning_light(PHOTO, "image/jpeg")
+    assert reading.service is None
+    assert "not safe to drive" in photos.note(reading)
+
+
+def test_a_scratch_is_not_called_unsafe(monkeypatch):
+    model_says(monkeypatch, {"is_dashboard": False, "damage": "minor"})
+    note = photos.note(photos.read_warning_light(PHOTO, "image/jpeg"))
+    assert "small dent" in note and "not safe" not in note
+
+
 def test_a_cut_reply_is_an_error_not_a_reading(monkeypatch):
     model_says(monkeypatch, {}, status="incomplete")
     with pytest.raises(ValueError):

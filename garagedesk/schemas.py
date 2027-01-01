@@ -69,8 +69,12 @@ Car = Annotated[str, AfterValidator(cars.normalize)]
 
 
 class WarningLightReading(BaseModel):
-    """What Gemini reads from a customer's dashboard photo."""
+    """What Gemini reads from a customer's photo: a warning light on the dashboard, or damage to the car."""
     is_dashboard: bool = Field(description="False if the photo does not show a car's dashboard")
+    damage: Literal["none", "minor", "serious"] = Field(
+        default="none", description="Damage to a car that the photo shows. serious: it may not be safe to drive, e.g. "
+                                    "after a crash, a wheel or a light broken off, smoke, a leak. minor: a scratch or a "
+                                    "small dent. none: no damage, or no car")
     light: str | None = Field(default=None, description="The lit warning light in a few words, e.g. 'oil pressure'; "
                                                         "null if no warning light is lit")
     color: Literal["red", "amber", "green", "blue", "other"] | None = None
