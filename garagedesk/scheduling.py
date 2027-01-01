@@ -98,6 +98,14 @@ def free_starts(shop, day, minutes, needs_lift, bookings, now=None):
     return found
 
 
+def resources_at(shop, start, minutes, needs_lift, bookings, now=None):
+    """The mechanic and lift for a booking at `start`, or None if we would not offer that time: it is taken,
+    already past, outside the opening hours, or not on a slot (09:07)."""
+    if start not in free_starts(shop, start.date(), minutes, needs_lift, bookings, now=now):
+        return None
+    return pick_resources(shop, start, minutes, needs_lift, bookings)
+
+
 def next_free_days(shop, from_day, minutes, needs_lift, bookings, count=5, horizon_days=60, now=None):
     """The first `count` days from `from_day` on which the job can start, each with its start times:
     [(date, [datetime, ...]), ...]. Looks at most `horizon_days` ahead, so a full calendar ends the search."""

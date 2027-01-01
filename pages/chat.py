@@ -5,9 +5,9 @@ import pandas as pd
 import streamlit as st
 
 import config
-from garagedesk import agent, errors, notify, photos, scheduling, store, tools
+from garagedesk import agent, bookings, errors, notify, photos, store
 
-CHAT_KEYS = ("messages", "previous_id", "proposal", "note", "tool_log", "my_bookings")
+CHAT_KEYS = ("messages", "previous_id", "proposal", "note", "tool_log", "my_bookings", "summary_for")
 CHECK_EVERY = "10s"  # how often the chat looks for the workshop's answer
 
 # EU AI Act, Article 50: people must know they are talking to an AI. Shown under the title on every
@@ -38,6 +38,7 @@ if "messages" not in st.session_state:
     st.session_state.note = ""           # tells the model what the user clicked
     st.session_state.tool_log = []
     st.session_state.my_bookings = {}    # reference -> last status the customer saw
+    st.session_state.summary_for = None  # a new booking that still needs its summary for the admin
 
 
 def say(text, days=None):
@@ -50,62 +51,42 @@ def other_free_days(tool_log):
     so the table shows exactly what the code found free."""
     for entry in reversed(tool_log):
         if entry["tool"] == "check_availability":
-            return [{"Day": datetime.fromisoformat(d["day"]).strftime("%a %d %b"),
-                     "Free start times": ", ".join(d["free_starts"])}
-                    for d in entry["result"].get("free_days", [])[1:]] or None
+            return [{"Day": datetime.fromisoformat(free_day["day"]).strftime("%a %d %b"),
+                     "Free start times": ", ".join(free_day["free_starts"])}
+                    for free_day in entry["result"].get("free_days", [])[1:]] or None
     return None
 
 
 def confirm(proposal):
-    """The user's click. Only here is a booking written or cancelled."""
-    if proposal["action"] == "cancel":
-        # Check again: the workshop may have finished or cancelled it since the model proposed it.
-        booking = store.find_booking(proposal["reference"])
-        if booking is None or booking["status"] not in tools.OPEN:
-            status = booking["status"] if booking else "gone"
-            say(f"Booking {proposal['reference']} is {status} now, so it was not cancelled.")
-            st.session_state.note = f"The customer pressed Confirm, but booking {proposal['reference']} is {status}."
-            st.session_state.proposal = None
-            return
-        store.cancel_booking(proposal["reference"])
-        st.session_state.my_bookings[proposal["reference"]] = "cancelled"  # the customer knows already
-        say(f"Booking {proposal['reference']} is cancelled.")
-        st.session_state.note = f"The customer confirmed: booking {proposal['reference']} was cancelled."
-    else:
-        # Check again: the slot may have been taken since the model proposed it.
-        start = datetime.fromisoformat(proposal["start"])
-        service = store.find_service(proposal["service"])
-        resources = scheduling.pick_resources(store.load_shop(), start, service["minutes"],
-                                              service["needs_lift"], store.load_bookings())
-        if resources is None:
-            say("Sorry, that time was just taken. Please ask for another time.")
-            st.session_state.note = "The customer pressed Confirm but the slot was taken. Offer other times."
-        else:
-            # The mechanic and lift free now, not the ones free when the model proposed the slot.
-            booking = store.add_booking({**proposal, **resources})
-            st.session_state.my_bookings[booking["reference"]] = "pending"
-            say(f"Request sent! Your reference is **{booking['reference']}**: {proposal['service_name']}, "
-                f"{start:%A %d %B at %H:%M}, {proposal['price_eur']} EUR. The workshop will confirm it shortly.")
-            st.session_state.note = (f"The customer confirmed: booking {booking['reference']} was made "
-                                     "and is pending until the workshop confirms it.")
+    """The user's click. garagedesk/bookings.py checks again and saves; the page shows what it answers."""
+    if st.session_state.proposal is None:  # a second click on the same card: the first one did the work
+        return
     st.session_state.proposal = None
+    result = bookings.confirm(proposal)
+    if result.status:
+        st.session_state.my_bookings[result.reference] = result.status  # the customer knows already
+    if result.status == "pending":
+        st.session_state.summary_for = result.reference
+    say(result.text)
+    st.session_state.note = result.note
 
 
 def decline():
-    say("OK, nothing was changed.")
-    st.session_state.note = "The customer pressed Cancel on the proposal. Nothing was changed."
     st.session_state.proposal = None
+    result = bookings.decline()
+    say(result.text)
+    st.session_state.note = result.note
 
 
-for msg in st.session_state.messages:
-    with st.chat_message(msg["role"], avatar=AVATAR[msg["role"]]):
-        if msg.get("image"):
-            st.image(msg["image"], width=280)
-        if msg["content"]:
-            st.markdown(msg["content"])
-        if msg.get("days"):
+for shown_message in st.session_state.messages:
+    with st.chat_message(shown_message["role"], avatar=AVATAR[shown_message["role"]]):
+        if shown_message.get("image"):
+            st.image(shown_message["image"], width=280)
+        if shown_message["content"]:
+            st.markdown(shown_message["content"])
+        if shown_message.get("days"):
             st.caption("Other free days")
-            st.table(pd.DataFrame(msg["days"]).set_index("Day"))  # a table wraps long rows of times
+            st.table(pd.DataFrame(shown_message["days"]).set_index("Day"))  # a table wraps long rows of times
 
 proposal = st.session_state.proposal
 if proposal:
@@ -129,8 +110,8 @@ def workshop_answers():
     news = notify.changes(st.session_state.my_bookings)
     if not news:
         return
-    for ref, status, text in news:
-        st.session_state.my_bookings[ref] = status
+    for reference, status, text in news:
+        st.session_state.my_bookings[reference] = status
         say(text)
     st.session_state.note = " ".join(filter(None, [st.session_state.note, notify.note_for_model(news)]))
     st.rerun()  # the whole page, so the news shows in the conversation
@@ -138,35 +119,30 @@ def workshop_answers():
 
 workshop_answers()
 
-sent = st.chat_input("Describe the problem, or attach a photo of a warning light...",
-                     accept_file=True, file_type=list(photos.MIME_TYPES), submit_mode="disable")
-if sent:
-    prompt = sent.text.strip()
-    photo = sent.files[0] if sent.files else None
-    image = photo.getvalue() if photo else None
-    st.session_state.messages.append({"role": "user", "content": prompt, "image": image})
-    notes = [st.session_state.note] if st.session_state.note else []
-    st.session_state.note = ""
+customer_input = st.chat_input("Describe the problem, or attach a photo of a warning light...",
+                               accept_file=True, file_type=list(photos.MIME_TYPES), submit_mode="disable")
+if customer_input:
+    message = customer_input.text.strip()
+    image_bytes, photo = None, None
+    if customer_input.files:
+        file = customer_input.files[0]
+        image_bytes = file.getvalue()
+        photo = (image_bytes, file.name)
+    st.session_state.messages.append({"role": "user", "content": message, "image": image_bytes})
     try:
         with st.spinner("Thinking..."):
-            if photo:
-                try:
-                    reading = photos.read_warning_light(image, photos.mime_type(photo.name))
-                    notes.append(photos.note(reading))
-                except ValueError:
-                    notes.append("The customer sent a photo, but it could not be read. Ask them which light is lit.")
-            message = prompt or "Here is a photo of my dashboard."
-            text, st.session_state.previous_id, log, proposals = agent.reply(
-                message, st.session_state.previous_id, "\n".join(notes))
-        st.session_state.tool_log += log
-        if proposals:
-            st.session_state.proposal = proposals[-1]
-        say(text, other_free_days(log))
+            answer_text, st.session_state.previous_id, tool_log, new_proposal = agent.reply(
+                message, st.session_state.previous_id, st.session_state.note, photo)
+        st.session_state.note = ""  # only now: if the call fails, the next message still carries it
+        st.session_state.tool_log += tool_log
+        if new_proposal:
+            st.session_state.proposal = new_proposal
+        say(answer_text, other_free_days(tool_log))
     except Exception as error:
-        text, start_over = errors.user_message(error)
+        error_text, start_over = errors.user_message(error)
         if start_over:  # the conversation the model remembered is gone: the next message starts a new one
             st.session_state.previous_id = None
-        say(text)
+        say(error_text)
     st.rerun()
 
 with st.sidebar:
@@ -180,3 +156,8 @@ with st.sidebar:
         for entry in st.session_state.tool_log[-10:]:
             st.markdown(f"**{entry['tool']}**")
             st.json({"arguments": entry["arguments"], "result": entry["result"]}, expanded=False)
+
+# Last, when the customer already sees their reference: the summary takes Gemini a second or more.
+if st.session_state.summary_for:
+    bookings.add_summary(st.session_state.summary_for)
+    st.session_state.summary_for = None

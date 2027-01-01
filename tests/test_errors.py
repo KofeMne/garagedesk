@@ -3,7 +3,6 @@ Run with:  uv run pytest"""
 from pathlib import Path
 
 import pytest
-from google.genai import errors as genai_errors
 from streamlit.testing.v1 import AppTest
 
 import config
@@ -12,9 +11,16 @@ from garagedesk import errors
 CHAT = str(Path(__file__).resolve().parents[1] / "pages" / "chat.py")
 
 
+class ApiError(Exception):
+    """Like the errors of the Interactions API: the status is in `status_code`.
+    tests/test_llm_retry.py checks the real ones."""
+    def __init__(self, status_code):
+        super().__init__("secret details from the API")
+        self.status_code = status_code
+
+
 def api_error(code):
-    body = {"error": {"code": code, "message": "secret details from the API", "status": "X"}}
-    return (genai_errors.ServerError if code >= 500 else genai_errors.ClientError)(code, body)
+    return ApiError(code)
 
 
 @pytest.mark.parametrize("code, text, start_over", [

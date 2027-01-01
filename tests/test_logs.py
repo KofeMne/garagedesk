@@ -58,6 +58,15 @@ def test_a_failed_tool_call_is_a_warning(caplog_garagedesk):
     assert record.levelname == "WARNING" and "tool=find_booking" in record.getMessage()
 
 
+def test_what_the_customer_wrote_is_not_logged_when_a_tool_fails(caplog_garagedesk):
+    tools.run_tool("book_slot", {"service": "oil_change", "start": "2030-01-07T09:00", "customer_name": "Ana",
+                                 "phone": "912000111", "car": "Ana's old car"})
+    tools.run_tool("Ana's tool", {})
+    lines = [r.getMessage() for r in caplog_garagedesk.records]
+    assert any("tool=book_slot invalid=car" in line for line in lines)
+    assert not any("Ana" in line for line in lines)
+
+
 def test_one_agent_turn_is_logged_without_the_customer_text(caplog_garagedesk, monkeypatch):
     call = SimpleNamespace(type="function_call", id="c1", name="search_shop_docs",
                            arguments={"question": "pay with MB WAY"})
