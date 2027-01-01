@@ -31,11 +31,11 @@ def phone_key(phone):
 
 
 def same_phone(typed, stored):
-    """True if `typed` is the phone in a booking, however either is written. The admin or the customer may
-    leave out the country code: '913 788 184' finds '+351 913 788 184'. At least 9 digits, so a few digits
-    never match many customers."""
-    typed_digits, stored_digits = phone_key(typed).lstrip("+"), phone_key(stored).lstrip("+")
-    return len(typed_digits) >= 9 and stored_digits.endswith(typed_digits)
+    """True if `typed` is the phone in a booking, however either is written. Either one may leave out the
+    country code (1 to 3 digits): '913 788 184' finds '+351 913 788 184', and the other way round. At least
+    9 digits, so a few digits never match many customers."""
+    short, long = sorted((phone_key(typed).lstrip("+"), phone_key(stored).lstrip("+")), key=len)
+    return len(short) >= 9 and len(long) - len(short) <= 3 and long.endswith(short)
 
 
 def _checked_phone(phone):

@@ -5,7 +5,8 @@ import pytest
 from pydantic import ValidationError
 
 import config
-from garagedesk.schemas import BookSlot, phone_key
+from garagedesk import store
+from garagedesk.schemas import BookSlot, phone_key, same_phone
 from garagedesk.tools import run_tool
 
 ARGS = {"service": "oil_change", "start": "2030-01-07T09:00", "customer_name": "Test Customer",
@@ -46,3 +47,30 @@ def test_book_slot_with_a_phone_puts_it_on_the_proposal():
     result = run_tool("book_slot", {**ARGS, "phone": "+351 912 345 678"})
     assert result["needs_confirmation"]
     assert result["proposal"]["phone"] == "+351912345678"
+
+
+@pytest.mark.parametrize("typed, stored", [
+    ("+351 912 345 678", "912345678"),      # booked without the country code, looked up with it
+    ("00351 912 345 678", "912345678"),
+    ("912 345 678", "+351912345678"),       # and the other way round
+    ("912 345 678", "912345678"),
+])
+def test_the_country_code_may_be_left_out_on_either_side(typed, stored):
+    assert same_phone(typed, stored)
+
+
+@pytest.mark.parametrize("typed, stored", [
+    ("+351 912 345 679", "912345678"),      # another number
+    ("+34 912 345 678", "+351912345678"),   # the same digits in another country
+    ("345 678", "912345678"),               # too short to tell customers apart
+    ("99999 912 345 678", "912345678"),     # longer than any country code
+    ("", "912345678"),
+])
+def test_another_phone_does_not_match(typed, stored):
+    assert not same_phone(typed, stored)
+
+
+def test_a_booking_made_without_the_country_code_is_found_with_it():
+    booking = store.add_booking({**run_tool("book_slot", {**ARGS, "phone": "912345678"})["proposal"]})
+    found = run_tool("find_booking", {"reference": booking["reference"], "phone": "+351 912 345 678"})
+    assert found["booking"]["reference"] == booking["reference"]
