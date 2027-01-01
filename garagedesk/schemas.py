@@ -41,7 +41,7 @@ def same_phone(typed, stored):
 def _checked_phone(phone):
     key = phone_key(phone)
     if not re.fullmatch(r"\+?\d{9,15}", key) or re.search(r"[^\d\s()+.-]", phone):
-        raise ValueError("a phone number has 9 to 15 digits, e.g. +351 912 345 678; ask the customer again")
+        raise ValueError("a phone number has 9 to 15 digits; ask the customer for it")
     return key
 
 
@@ -61,6 +61,12 @@ class WarningLightReading(BaseModel):
     service: str | None = Field(default=None, description="The service id that fits, from the list in the "
                                                           "instruction; null if none fits or no light is lit")
     urgency: Urgency | None = Field(default=None, description=URGENCY)
+
+
+class AdminSummary(BaseModel):
+    """What Gemini writes about a new booking, for the admin's card."""
+    summary: str = Field(min_length=1, max_length=200,
+                         description="One line, at most 20 words, e.g. 'Dacia Sandero, squeaking brakes, soon.'")
 
 
 class Booking(BaseModel):
@@ -106,7 +112,10 @@ class BookSlot(BaseModel):
     car: Car = Field(description="Make and model, e.g. 'Dacia Sandero'. Both are needed: ask for the model "
                                  "if the customer gives only the make")
     plate: str | None = Field(default=None, description="Number plate, only if the customer gave it")
-    phone: Phone = Field(description="Customer's phone number, e.g. +351 912 345 678. Required: with the "
+    # No example number here: when the customer had not given a phone, the model used the example as theirs
+    # (eval/conversations.json, missing_phone). It needs a way to say there is none; the check refuses it.
+    phone: Phone = Field(description="The phone number exactly as the customer wrote it in this conversation. If they "
+                                     "have not written one, pass 'not given': never make one up. Required: with the "
                                      "reference it is how the customer can look up or cancel the booking later")
     problem: str | None = Field(default=None, description="The problem in the customer's own words, short")
     urgency: Urgency = Field(default="routine", description=URGENCY)

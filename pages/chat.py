@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 import config
-from garagedesk import agent, errors, notify, photos, scheduling, store, tools
+from garagedesk import agent, bookings, errors, notify, photos, store
 
 CHAT_KEYS = ("messages", "previous_id", "proposal", "note", "tool_log", "my_bookings")
 CHECK_EVERY = "10s"  # how often the chat looks for the workshop's answer
@@ -57,44 +57,22 @@ def other_free_days(tool_log):
 
 
 def confirm(proposal):
-    """The user's click. Only here is a booking written or cancelled."""
-    if proposal["action"] == "cancel":
-        # Check again: the workshop may have finished or cancelled it since the model proposed it.
-        booking = store.find_booking(proposal["reference"])
-        if booking is None or booking["status"] not in tools.OPEN:
-            status = booking["status"] if booking else "gone"
-            say(f"Booking {proposal['reference']} is {status} now, so it was not cancelled.")
-            st.session_state.note = f"The customer pressed Confirm, but booking {proposal['reference']} is {status}."
-            st.session_state.proposal = None
-            return
-        store.cancel_booking(proposal["reference"])
-        st.session_state.my_bookings[proposal["reference"]] = "cancelled"  # the customer knows already
-        say(f"Booking {proposal['reference']} is cancelled.")
-        st.session_state.note = f"The customer confirmed: booking {proposal['reference']} was cancelled."
-    else:
-        # Check again: the slot may have been taken since the model proposed it.
-        start = datetime.fromisoformat(proposal["start"])
-        service = store.find_service(proposal["service"])
-        resources = scheduling.pick_resources(store.load_shop(), start, service["minutes"],
-                                              service["needs_lift"], store.load_bookings())
-        if resources is None:
-            say("Sorry, that time was just taken. Please ask for another time.")
-            st.session_state.note = "The customer pressed Confirm but the slot was taken. Offer other times."
-        else:
-            # The mechanic and lift free now, not the ones free when the model proposed the slot.
-            booking = store.add_booking({**proposal, **resources})
-            st.session_state.my_bookings[booking["reference"]] = "pending"
-            say(f"Request sent! Your reference is **{booking['reference']}**: {proposal['service_name']}, "
-                f"{start:%A %d %B at %H:%M}, {proposal['price_eur']} EUR. The workshop will confirm it shortly.")
-            st.session_state.note = (f"The customer confirmed: booking {booking['reference']} was made "
-                                     "and is pending until the workshop confirms it.")
+    """The user's click. garagedesk/bookings.py checks again and saves; the page shows what it answers."""
+    if st.session_state.proposal is None:  # a second click on the same card: the first one did the work
+        return
     st.session_state.proposal = None
+    result = bookings.confirm(proposal)
+    if result.status:
+        st.session_state.my_bookings[result.reference] = result.status  # the customer knows already
+    say(result.text)
+    st.session_state.note = result.note
 
 
 def decline():
-    say("OK, nothing was changed.")
-    st.session_state.note = "The customer pressed Cancel on the proposal. Nothing was changed."
     st.session_state.proposal = None
+    result = bookings.decline()
+    say(result.text)
+    st.session_state.note = result.note
 
 
 for msg in st.session_state.messages:
