@@ -14,11 +14,11 @@
 | What time do you open in the morning? | faq#opening-hours-and-location | faq#opening-hours-and-location | 1 |
 | Are you open on Saturdays? | faq#opening-hours-and-location | faq#opening-hours-and-location | 1 |
 | Where is the workshop? Is there parking? | faq#opening-hours-and-location | faq#opening-hours-and-location | 1 |
-| Do I need to know which service I need before booking? | faq#booking | faq#booking, faq#on-the-day | 1 |
-| Can I just turn up without a booking? | faq#booking | faq#booking | 1 |
+| Do I need to know which service I need before booking? | faq#booking | faq#booking | 1 |
+| Can I just turn up without a booking? | faq#booking | faq#booking, price_list#other-work | 1 |
 | Can I wait in the shop while you fix the car? | faq#on-the-day | faq#on-the-day, faq#booking | 1 |
 | Do you give me a replacement car? | faq#on-the-day | faq#on-the-day, cancellation#if-you-do-not-come, price_list#standard-services | 1 |
-| Do you repair electric cars like a Tesla? | faq#cars | faq#cars, warranty#how-to-make-a-claim, warranty#what-is-covered | 1 |
+| Do you repair electric cars like a Tesla? | faq#cars | faq#cars, warranty#how-to-make-a-claim, faq#booking | 1 |
 | Can I bring parts I bought online? | faq#cars | faq#cars | 1 |
 | How much does a timing belt replacement cost? | price_list#standard-services | price_list#standard-services, faq#on-the-day | 1 |
 | What is included in the oil change? | price_list#standard-services | price_list#standard-services, cancellation#changing-the-time | 1 |

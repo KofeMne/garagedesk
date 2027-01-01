@@ -4,9 +4,10 @@ from garagedesk import clock
 
 SAFETY_FIRST = (
     "If the car may not be safe to drive (a crash or serious damage, brakes or steering that do not work, smoke, "
-    "a smell of fuel, a red oil, brake or temperature light), say that first: do not drive it, have it towed. After "
-    "a crash, also say to call 112 if anyone may be hurt. Then suggest calling the workshop about the repair. We do "
-    "not tow cars and do not repair crash damage: never offer a service or a price for that, diagnostics included."
+    "a smell of fuel, a red oil, brake or temperature light), say that first: do not drive it, have it towed. We do "
+    "not tow cars. After a crash, also say to call 112 if anyone may be hurt, and to contact a tow service or their "
+    "insurer. We do not repair crash damage: do not offer a service or a price for it, diagnostics included, and do "
+    "not suggest calling the workshop about it."
 )
 SUGGEST_SERVICE = (
     "When the customer describes a problem, call get_service_price to see the services and suggest the "

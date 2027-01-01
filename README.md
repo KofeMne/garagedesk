@@ -19,7 +19,7 @@ cp data/demo_bookings.json data/bookings.json   # optional: start with example b
 uv run streamlit run app.py
 uv run pytest             # 195 offline tests: no key needed
 uv run python scripts/eval_doc_search.py   # how well document search finds the right section
-uv run python scripts/eval_agent.py        # 29 scripted conversations with the real model: needs the key, uses its quota
+uv run python scripts/eval_agent.py        # 30 scripted conversations with the real model: needs the key, uses its quota
 ```
 
 ## What works today
