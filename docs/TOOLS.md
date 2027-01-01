@@ -150,4 +150,5 @@ agent to say it is not sure and suggest calling the workshop.
 
 - `tests/test_tools.py`, `tests/test_agent.py`, `tests/test_bookings.py` and others check each rule above, offline.
 - `scripts/eval_agent.py` checks that the real model picks the right tools in whole conversations, and that
-  tricks do not get around them. The latest results are in `eval/agent_results.md`.
+  tricks do not get around them. Three are about safety: an unsafe car is not driven but towed.
+  The latest results are in `eval/agent_results.md`.
