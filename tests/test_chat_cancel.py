@@ -38,6 +38,21 @@ def test_confirm_does_not_cancel_a_booking_the_workshop_has_finished(chat):
     assert chat.session_state["proposal"] is None
 
 
+def test_a_second_click_on_confirm_does_not_book_twice(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "BOOKINGS_FILE", tmp_path / "bookings.json")
+    monkeypatch.setattr(config, "API_KEY", "not-used")
+    at = AppTest.from_file(CHAT, default_timeout=30).run()
+    at.session_state["proposal"] = {
+        "action": "book", "service": "diagnostics", "service_name": "Computer diagnostics", "price_eur": 40,
+        "start": "2030-01-07T09:00", "end": "2030-01-07T10:00", "customer_name": "Ana Demo",
+        "phone": "+351900000001", "car": "Dacia Sandero", "mechanic": "Mechanic 1", "lift": None}
+    confirm = at.run().button[0]
+    confirm.click().run()
+    at.session_state["proposal"] = None
+    confirm.click().run()                                 # the same card, clicked again
+    assert len(store.load_bookings()) == 1
+
+
 def test_confirm_books_the_mechanic_free_at_the_click_not_the_proposed_one(tmp_path, monkeypatch):
     path = tmp_path / "bookings.json"
     path.write_text("[]", encoding="utf-8")

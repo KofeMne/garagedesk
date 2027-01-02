@@ -12,8 +12,8 @@ FREE_DAYS = [{"day": f"2030-01-0{n}", "weekday": "", "free_starts": ["08:30", "0
 
 
 def answer_with(tool_log):
-    def reply(message, previous_id=None, note=""):
-        return "The first free day is Tuesday 1 January, from 08:30.", "id-1", tool_log, []
+    def reply(message, previous_id=None, note="", photo=None):
+        return "The first free day is Tuesday 1 January, from 08:30.", "id-1", tool_log, None
     return reply
 
 

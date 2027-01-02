@@ -46,5 +46,8 @@ We call you with the price before doing anything that was not booked (see the pr
 **Which cars do you work on?**
 Petrol, diesel and hybrid cars and light vans of all makes. We do not work on the high-voltage system of electric cars, or on motorcycles.
 
+**Do you tow cars or repair crash damage?**
+No. After an accident, contact a tow service or your insurer.
+
 **Can I bring my own parts?**
 Yes, but the warranty then covers only our labour, not the part.

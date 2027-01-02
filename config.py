@@ -34,6 +34,14 @@ API_KEY = setting("GOOGLE_API_KEY")
 # Same default as the course handbook; set MODEL in .env to try another one.
 MODEL = setting("MODEL", "gemini-3.5-flash-lite")
 
+# How many times one request to Gemini is sent before we give up, the first time included
+# (garagedesk/llm.py), and on which HTTP statuses. Not on 429: a limit per minute outlasts a few quick
+# retries, so the customer is asked to wait instead (garagedesk/errors.py).
+API_ATTEMPTS = 4
+RETRY_STATUSES = [500, 502, 503, 504]
+# Seconds to wait for one answer from Gemini before it counts as failed.
+API_TIMEOUT = 30
+
 # The shop's time zone. The server running the app may be in another one (Streamlit Cloud runs in UTC),
 # so "today" and the free times always come from this zone, never from the server clock.
 TIMEZONE = setting("TIMEZONE", "Europe/Lisbon")
@@ -46,6 +54,12 @@ MAX_ROUNDS = 6
 
 # The admin page asks for this password. Empty: the admin page stays closed.
 ADMIN_PASSWORD = setting("ADMIN_PASSWORD", "")
+
+# Langfuse records each answer: model calls, tokens, times, errors (garagedesk/tracing.py).
+# Without both keys it stays off.
+LANGFUSE_PUBLIC_KEY = setting("LANGFUSE_PUBLIC_KEY")
+LANGFUSE_SECRET_KEY = setting("LANGFUSE_SECRET_KEY")
+LANGFUSE_BASE_URL = setting("LANGFUSE_BASE_URL") or "https://cloud.langfuse.com"
 
 SHOP_FILE = ROOT / "data" / "shop.json"
 DOCS_DIR = ROOT / "shop_docs"

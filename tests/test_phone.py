@@ -31,7 +31,7 @@ def test_a_booking_stores_the_phone_in_one_form():
     assert args.phone == "912345678"
 
 
-@pytest.mark.parametrize("bad", ["", "12345", "call me", "+351 912 345 678 999 999", "912-ABC-678"])
+@pytest.mark.parametrize("bad", ["", "not given", "12345", "call me", "+351 912 345 678 999 999", "912-ABC-678"])
 def test_a_phone_that_is_not_one_is_refused(bad):
     with pytest.raises(ValidationError):
         BookSlot.model_validate({**ARGS, "phone": bad})
