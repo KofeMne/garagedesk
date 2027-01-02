@@ -55,6 +55,12 @@ MAX_ROUNDS = 6
 # The admin page asks for this password. Empty: the admin page stays closed.
 ADMIN_PASSWORD = setting("ADMIN_PASSWORD", "")
 
+# Langfuse records each answer: model calls, tokens, times, errors (garagedesk/tracing.py).
+# Without both keys it stays off.
+LANGFUSE_PUBLIC_KEY = setting("LANGFUSE_PUBLIC_KEY")
+LANGFUSE_SECRET_KEY = setting("LANGFUSE_SECRET_KEY")
+LANGFUSE_BASE_URL = setting("LANGFUSE_BASE_URL") or "https://cloud.langfuse.com"
+
 SHOP_FILE = ROOT / "data" / "shop.json"
 DOCS_DIR = ROOT / "shop_docs"
 BOOKINGS_FILE = ROOT / "data" / "bookings.json"

@@ -15,7 +15,7 @@ from datetime import timedelta
 
 from pydantic import ValidationError
 
-from garagedesk import clock, docs_qa, scheduling, store
+from garagedesk import clock, docs_qa, scheduling, store, tracing
 from garagedesk.logs import fields, log
 from garagedesk.schemas import (OPEN_STATUSES, BookSlot, CancelBooking, CheckAvailability, FindBooking, GetServicePrice,
                                 SearchShopDocs, same_phone)
@@ -154,13 +154,19 @@ DECLARATIONS = [
 def run_tool(name, arguments):
     """Run one call the model asked for. Every failure comes back as a result, nothing raises
     (Week 5, Session 1, section 4).
-    Each call is logged on one line (tool, time, outcome). The arguments and the error text are not: both can
-    hold what the customer wrote."""
+    Each call is logged on one line (tool, time, outcome) and recorded in Langfuse (tracing.py).
+    The arguments and the error text are in neither: both can hold what the customer wrote."""
+    known_name = name if name in TOOLS else "unknown"  # a made-up name could hold anything
     started = time.perf_counter()
-    result = check_and_run(name, arguments)
+    with tracing.observe(known_name, "tool") as trace:
+        result = check_and_run(name, arguments)
+        if "error" in result:
+            trace.update(level="ERROR", status_message="the tool returned an error")
+        else:
+            trace["metadata"] = log_fields(name, result)
     ms = round((time.perf_counter() - started) * 1000)
     if "error" in result:
-        log.warning("tool failed %s", fields(tool=name if name in TOOLS else "unknown", ms=ms))
+        log.warning("tool failed %s", fields(tool=known_name, ms=ms))
     else:
         log.info("tool %s", fields(tool=name, ms=ms, **log_fields(name, result)))
     return result

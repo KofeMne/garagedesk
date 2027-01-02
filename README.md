@@ -144,6 +144,7 @@ From the plan in the technical proposal:
 | `garagedesk/store.py` | reads and writes the JSON files |
 | `garagedesk/clock.py` | the time in the shop's time zone |
 | `garagedesk/logs.py` | log setup and timed spans |
+| `garagedesk/tracing.py` | Langfuse: one trace per answer, without texts or personal data; optional |
 | `garagedesk/docs_qa.py` | splits `shop_docs/` into sections and finds the ones that answer a question (BM25) |
 | `data/shop.json` | services, prices, mechanics, lifts, hours, holidays |
 | `data/cars.json` | car makes the workshop works on, their models, short names |

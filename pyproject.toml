@@ -5,6 +5,7 @@ description = "GarageDesk: a chat assistant for a car repair shop - Capstone Pro
 requires-python = ">=3.12"
 dependencies = [
     "google-genai>=2.0.0",
+    "langfuse>=5.4.0",
     "pydantic>=2.0.0",
     "python-dotenv>=1.0.0",
     "streamlit>=1.60.0",

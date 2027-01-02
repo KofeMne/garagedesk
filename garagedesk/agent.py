@@ -9,7 +9,7 @@ and, step by step, Week 6, Session 1. Ours also collects the proposal, because a
 page cannot stop and wait for a yes inside a tool.
 """
 import config
-from garagedesk import llm, photos, prompts, store, tools
+from garagedesk import llm, photos, prompts, store, tools, tracing
 from garagedesk.logs import log, span
 
 # What the customer reads when the model gives no usable answer.
@@ -24,7 +24,9 @@ ONE_AT_A_TIME = ("Not prepared: the customer can confirm only one thing at a tim
 def reply(message, previous_id=None, note="", photo=None):
     """`note` is something the app tells the model, such as a button the customer pressed.
     `photo` is (the image's bytes, its file name), or None."""
-    with span("agent.reply", chars=len(message), note=bool(note), photo=bool(photo)) as log_values:
+    with (span("agent.reply", chars=len(message), note=bool(note), photo=bool(photo)) as log_values,
+          tracing.observe("agent.reply", "agent") as trace):
+        trace["metadata"] = {"chars": len(message), "note": bool(note), "photo": bool(photo)}
         if photo:
             image_bytes, filename = photo
             note = f"{note}\n{photo_note(image_bytes, filename)}".strip()
@@ -32,6 +34,9 @@ def reply(message, previous_id=None, note="", photo=None):
         answer_text, answer_id, tool_log, proposal = run_agent(message, previous_id, note)
         log_values["tool_calls"] = len(tool_log)
         log_values["tools"] = ",".join(entry["tool"] for entry in tool_log) or "none"
+        trace["metadata"].update(tool_calls=len(tool_log), proposal=proposal is not None)
+        if answer_text in FAILED:
+            trace.update(level="WARNING", status_message="no usable answer")
     return answer_text, answer_id, tool_log, proposal
 
 

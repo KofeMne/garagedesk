@@ -27,6 +27,10 @@ ADMIN_PASSWORD = "..."
 # optional
 TIMEZONE = "Europe/Lisbon"
 LOG_LEVEL = "INFO"
+# optional: Langfuse (without the keys it stays off)
+LANGFUSE_PUBLIC_KEY = "..."
+LANGFUSE_SECRET_KEY = "..."
+LANGFUSE_BASE_URL = "..."
 ```
 
 `config.setting()` reads each one from the environment first (`.env` locally)
